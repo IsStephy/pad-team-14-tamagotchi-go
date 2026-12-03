@@ -1,8 +1,8 @@
 {
   "info": {
+    "_postman_id": "5b0c6a52-7d1e-4f3a-9c2b-1a8e4d6f0c37",
     "name": "Lab 5 demo (Team 14)",
     "description": "The Lab 5 demo, one folder per grade, in the order it is presented. Send the requests top to bottom; steps marked MANUAL: are done by hand (terminal, Docker Desktop): their description says what to do. Run folder 0 first: it creates the demo player and its token.",
-    "_postman_id": "5b0c6a52-7d1e-4f3a-9c2b-1a8e4d6f0c37",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -26,6 +26,7 @@
             },
             "description": "In PowerShell, in `pad-team-14-tamagotchi-go`:\n\n    docker compose up -d\n\nThen Docker Desktop -> Containers -> `tamagotchi-go`: nothing should be\n\"Restarting\". Every pgpool now waits for its three Postgres nodes, so a cold\nstart should be clean. If a service still loops on \"pgpool is not accepting any\nnew connections\" or stops at \"waiting for migration lock\", restart its pgpool,\nthen the service, e.g.:\n\n    docker compose restart package-registry-service-db\n    docker compose restart package-registry-service"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -53,6 +54,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -80,6 +82,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -107,6 +110,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -150,6 +154,7 @@
             },
             "description": "A new player for this demo. Registration and login need no token."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -204,6 +209,7 @@
               }
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -241,6 +247,7 @@
             },
             "description": "Open `docs/images/architecture.png` (or the README's \"Architecture Diagram\"\nsection on GitHub, `dev` branch). Point at, in order:\n\n1. API Gateway: the single entry point.\n2. Message Broker, and inside it the Saga coordinator and its SQLite store.\n3. Service Discovery, ws-proxy, monitoring (Prometheus, Loki, Grafana).\n4. Every service with its replicas.\n5. Every data store: PostgreSQL x3 behind pgpool, Redis x3, and the\n   replication note (repmgr, 3 shared Sentinels, quorum 2).   <- grade 3\n6. cache-1, cache-2, cache-3: the shared cache on the hash ring.     <- grade 3\n7. ETL service and Data Warehouse.                                   <- grade 3"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -280,6 +287,7 @@
             },
             "description": "Starts a run at once (it also runs by itself every ETL_INTERVAL_SECONDS)."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -317,6 +325,7 @@
             },
             "description": "Point at `tables`: each warehouse table, the service it comes from (`source`) and how many rows were written."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -373,6 +382,7 @@
               }
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -416,6 +426,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -450,6 +461,7 @@
             },
             "description": "Only rows changed since the last run (its watermark) are read, plus a 60 s overlap; rows are upserted, so nothing is duplicated."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -491,6 +503,7 @@
             },
             "description": "In PowerShell (the exact line, with this run's username, is in Test Results):\n\n    docker compose exec data-warehouse psql -U warehouse_user -d warehouse -c \"select user_id, username, loaded_at from dim_user where username = '<etl_ username>'\"\n\nOne row, `loaded_at` a few seconds ago. All tables and their row counts:\n\n    docker compose exec data-warehouse psql -U warehouse_user -d warehouse -c \"select relname, n_live_tup from pg_stat_user_tables order by 1\""
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -527,6 +540,7 @@
             },
             "description": "In PowerShell:\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nOne `primary`, two `standby`. Note which node is the primary."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -569,6 +583,7 @@
               }
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -607,6 +622,7 @@
             },
             "description": "Docker Desktop -> `tamagotchi-go` -> press **Stop** on the node that\n`cluster show` named primary (e.g. `user-management-service-db-0`).\n\nThen go straight on to the next request."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -650,6 +666,7 @@
             },
             "description": "Send it right after stopping the primary, and again until it is 201.\nFor a few seconds, while repmgr promotes a standby, the service answers\n503 + Retry-After: 2 (a write in flight is not repeated blindly). Measured:\ntwo 503s, then every write 201."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -708,6 +725,7 @@
               }
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -736,6 +754,7 @@
             },
             "description": "In PowerShell, against a node that is still running (not the one you stopped):\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n    docker compose exec -u 1001 user-management-service-db-2 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nThe stopped node is `failed`; a former standby is now `primary`."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -764,6 +783,7 @@
             },
             "description": "Docker Desktop -> press **Start** on the node you stopped. After about 40 s:\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nIt is back as a `standby` of the new primary: it rejoined by itself."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -792,6 +812,7 @@
             },
             "description": "In PowerShell:\n\n    docker compose exec redis-sentinel-1 redis-cli -p 26379 sentinel get-master-addr-by-name monster-raid-service-cache\n\nStop `monster-raid-service-cache` in Docker Desktop, run it again: within\nabout 5 s the address is a replica's (the Sentinels promoted it). Start the old\none again: about 15 s later it is a replica of the new master.\nEvery group at once: `docker compose exec redis-sentinel-1 redis-cli -p 26379 sentinel masters`"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -831,6 +852,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -865,6 +887,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -916,6 +939,7 @@
             },
             "description": "Registered by the stack's seeded admin, with the demo player as its moderator."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -945,6 +969,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -974,6 +999,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1027,6 +1053,7 @@
             },
             "description": "After the database commit, Package Registry deletes the package's cache key."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1055,6 +1082,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1084,6 +1112,7 @@
             },
             "description": "Every request above with a Bearer token was checked by the gateway once\n(signature), then found in the cache (`gateway:token:<sha256>`, until the\ntoken's exp, at most 5 min). The log shows it too:\n\n    docker compose logs --since 5m gateway | Select-String \"cache (hit|miss)\""
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1129,6 +1158,7 @@
             },
             "description": "Prometheus adds up cache_requests_total from every replica of every service, per cache node: all three nodes get traffic."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1162,6 +1192,7 @@
             },
             "description": "In PowerShell, in `pad-team-14-tamagotchi-go`:\n\n    $p = (Select-String '^CACHE_PASSWORD=' .env).Line.Split('=',2)[1]\n    foreach ($n in 'cache-1','cache-2','cache-3') { \"$n : $(docker compose exec $n valkey-cli -a $p --no-auth-warning dbsize)\" }\n\nEach node holds a share. The keys on one node, from several services:\n\n    docker compose exec cache-2 valkey-cli -a $p --no-auth-warning --scan"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1190,6 +1221,7 @@
             },
             "description": "In PowerShell, in `pad-team-14-tamagotchi-go\\hash-ring`:\n\n    npm install\n    npm run stats\n\nWith 1 virtual node the split is about 5% / 34% / 61%; with 160, a third\neach. Adding a 4th node moves about 25% of the keys on the ring, against 75%\nwith `hash mod N`. The three ports agree on one file of test vectors:\n`cd python; python -m unittest -v`."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1245,6 +1277,7 @@
               }
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1298,6 +1331,7 @@
             },
             "description": "Started on the coordinator directly, with a raid Monster Raid must refuse.\nStep 1 marks the config `activating`; step 2 answers 422; the coordinator\ncompensates step 1 (the config goes back to `draft`); step 3 never runs."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1342,6 +1376,7 @@
             },
             "description": "After the rollback the config is a draft again, so it can be activated. Package Registry starts the raid-activation saga on the broker."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1378,6 +1413,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1419,6 +1455,7 @@
             },
             "description": "Run the Battle collection before the demo and a battle-settlement (6 steps, 4 services) is in this list too: open it with GET /sagas/<its sagaId>."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1449,6 +1486,7 @@
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1485,6 +1523,7 @@
             },
             "description": "- Postman: right-click a service collection -> Run collection -> Run. Gateway,\n  Package Registry, Message Broker, Battle and Monster Raid pass every check.\n- Docker Hub: every image has a description, e.g.\n  https://hub.docker.com/r/dackohn/message-broker,\n  https://hub.docker.com/r/dackohn/etl-service,\n  https://hub.docker.com/r/isstephy1/gateway\n- README: the \"Lab 5 Decisions\" section (cache, hash ring, replication,\n  warehouse, ETL, sagas and their compensations).\n- Diagram: grades 2 and 3 above."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
