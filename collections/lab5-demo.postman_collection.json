@@ -1,7 +1,8 @@
 {
   "info": {
+    "_postman_id": "5b0c6a52-7d1e-4f3a-9c2b-1a8e4d6f0c37",
     "name": "Lab 5 demo (Team 14)",
-    "description": "The Lab 5 demo, one folder per grade, in the order it is presented. Send the requests top to bottom; steps marked ▶ are done by hand (terminal, Docker Desktop): their description says what to do. Run folder 0 first: it creates the demo player and its token.",
+    "description": "The Lab 5 demo, one folder per grade, in the order it is presented. Send the requests top to bottom; steps marked MANUAL: are done by hand (terminal, Docker Desktop): their description says what to do. Run folder 0 first: it creates the demo player and its token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -10,16 +11,22 @@
       "description": "Run these once, about 10 minutes before presenting. They check the stack is up\nand create the demo player whose token the other folders use.\n\nSelect the environment that holds this stack's keys (brokerKey, adminKey,\ngatewayKey) first: the defaults here are the `.env.example` placeholders.",
       "item": [
         {
-          "name": "▶ Start the stack, check Docker Desktop",
+          "name": "MANUAL: Start the stack, check Docker Desktop",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
-            "description": "In PowerShell, in `pad-team-14-tamagotchi-go`:\n\n    docker compose up -d\n\nThen Docker Desktop → Containers → `tamagotchi-go`: nothing should be\n\"Restarting\". Every pgpool now waits for its three Postgres nodes, so a cold\nstart should be clean. If a service still loops on \"pgpool is not accepting any\nnew connections\" or stops at \"waiting for migration lock\", restart its pgpool,\nthen the service, e.g.:\n\n    docker compose restart package-registry-service-db\n    docker compose restart package-registry-service"
+            "description": "In PowerShell, in `pad-team-14-tamagotchi-go`:\n\n    docker compose up -d\n\nThen Docker Desktop -> Containers -> `tamagotchi-go`: nothing should be\n\"Restarting\". Every pgpool now waits for its three Postgres nodes, so a cold\nstart should be clean. If a service still loops on \"pgpool is not accepting any\nnew connections\" or stops at \"waiting for migration lock\", restart its pgpool,\nthen the service, e.g.:\n\n    docker compose restart package-registry-service-db\n    docker compose restart package-registry-service"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -37,11 +44,17 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -59,11 +72,17 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{brokerUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{brokerUrl}}/health",
+              "host": [
+                "{{brokerUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -81,11 +100,17 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{etlUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{etlUrl}}/health",
+              "host": [
+                "{{etlUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -108,7 +133,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gatewayUrl}}/users/register",
+            "url": {
+              "raw": "{{gatewayUrl}}/users/register",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "register"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{demoUsername}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{demoUsername}}@example.com\",\n  \"packageId\": \"pkg-demo\"\n}",
@@ -118,11 +152,9 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "A new player for this demo. Registration and login need no token."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -157,7 +189,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gatewayUrl}}/users/login",
+            "url": {
+              "raw": "{{gatewayUrl}}/users/login",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
@@ -166,11 +207,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -189,20 +228,26 @@
       ]
     },
     {
-      "name": "Grades 2 and 3 – The architecture diagram",
+      "name": "Grades 2 and 3 - The architecture diagram",
       "description": "",
       "item": [
         {
-          "name": "▶ Open the diagram",
+          "name": "MANUAL: Open the diagram",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
-            "description": "Open `docs/images/architecture.png` (or the README's \"Architecture Diagram\"\nsection on GitHub, `dev` branch). Point at, in order:\n\n1. API Gateway: the single entry point.\n2. Message Broker, and inside it the Saga coordinator and its SQLite store.\n3. Service Discovery, ws-proxy, monitoring (Prometheus, Loki, Grafana).\n4. Every service with its replicas.\n5. Every data store: PostgreSQL ×3 behind pgpool, Redis ×3, and the\n   replication note (repmgr, 3 shared Sentinels, quorum 2).   ← grade 3\n6. cache-1, cache-2, cache-3: the shared cache on the hash ring.     ← grade 3\n7. ETL service and Data Warehouse.                                   ← grade 3"
+            "description": "Open `docs/images/architecture.png` (or the README's \"Architecture Diagram\"\nsection on GitHub, `dev` branch). Point at, in order:\n\n1. API Gateway: the single entry point.\n2. Message Broker, and inside it the Saga coordinator and its SQLite store.\n3. Service Discovery, ws-proxy, monitoring (Prometheus, Loki, Grafana).\n4. Every service with its replicas.\n5. Every data store: PostgreSQL x3 behind pgpool, Redis x3, and the\n   replication note (repmgr, 3 shared Sentinels, quorum 2).   <- grade 3\n6. cache-1, cache-2, cache-3: the shared cache on the hash ring.     <- grade 3\n7. ETL service and Data Warehouse.                                   <- grade 3"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -218,7 +263,7 @@
       ]
     },
     {
-      "name": "Grade 4 – Data Warehouse and ETL",
+      "name": "Grade 4 - Data Warehouse and ETL",
       "description": "A separate warehouse database (`data-warehouse`, PostgreSQL 16) in Docker\nCompose, and an ETL service that copies every service's data into it,\nincrementally, on a timer and on demand.",
       "item": [
         {
@@ -231,12 +276,18 @@
                 "value": "{{adminKey}}"
               }
             ],
-            "url": "{{etlUrl}}/runs",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{etlUrl}}/runs",
+              "host": [
+                "{{etlUrl}}"
+              ],
+              "path": [
+                "runs"
+              ]
             },
             "description": "Starts a run at once (it also runs by itself every ETL_INTERVAL_SECONDS)."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -262,12 +313,19 @@
                 "value": "{{adminKey}}"
               }
             ],
-            "url": "{{etlUrl}}/runs/latest",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{etlUrl}}/runs/latest",
+              "host": [
+                "{{etlUrl}}"
+              ],
+              "path": [
+                "runs",
+                "latest"
+              ]
             },
             "description": "Point at `tables`: each warehouse table, the service it comes from (`source`) and how many rows were written."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -288,7 +346,7 @@
                   "const run = pm.response.json();",
                   "pm.test('the run finished: ' + run.status, () => pm.expect(run.status).to.eql('ok'));",
                   "Object.entries(run.tables || {}).sort().forEach(([table, t]) =>",
-                  "    pm.test(`${table}  ←  ${t.source}: ${t.status}, ${t.written} written`, () => pm.expect(t.status).to.eql('ok')));"
+                  "    pm.test(`${table}  <-  ${t.source}: ${t.status}, ${t.written} written`, () => pm.expect(t.status).to.eql('ok')));"
                 ]
               }
             }
@@ -304,7 +362,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gatewayUrl}}/users/register",
+            "url": {
+              "raw": "{{gatewayUrl}}/users/register",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "register"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{etlUsername}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{etlUsername}}@example.com\",\n  \"packageId\": \"pkg-demo\"\n}",
@@ -313,11 +380,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -351,11 +416,17 @@
                 "value": "{{adminKey}}"
               }
             ],
-            "url": "{{etlUrl}}/runs",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{etlUrl}}/runs",
+              "host": [
+                "{{etlUrl}}"
+              ],
+              "path": [
+                "runs"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -378,12 +449,19 @@
                 "value": "{{adminKey}}"
               }
             ],
-            "url": "{{etlUrl}}/runs/latest",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{etlUrl}}/runs/latest",
+              "host": [
+                "{{etlUrl}}"
+              ],
+              "path": [
+                "runs",
+                "latest"
+              ]
             },
             "description": "Only rows changed since the last run (its watermark) are read, plus a 60 s overlap; rows are upserted, so nothing is duplicated."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -402,7 +480,7 @@
                 "exec": [
                   "const run = pm.response.json();",
                   "pm.test('the run finished: ' + run.status, () => pm.expect(run.status).to.eql('ok'));",
-                  "pm.test('dim_user  ←  user_management: ' + run.tables.dim_user.written + ' written (the new player among them)',",
+                  "pm.test('dim_user  <-  user_management: ' + run.tables.dim_user.written + ' written (the new player among them)',",
                   "    () => pm.expect(run.tables.dim_user.written).to.be.at.least(1));"
                 ]
               }
@@ -410,16 +488,22 @@
           ]
         },
         {
-          "name": "▶ See the player in the warehouse",
+          "name": "MANUAL: See the player in the warehouse",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "In PowerShell (the exact line, with this run's username, is in Test Results):\n\n    docker compose exec data-warehouse psql -U warehouse_user -d warehouse -c \"select user_id, username, loaded_at from dim_user where username = '<etl_ username>'\"\n\nOne row, `loaded_at` a few seconds ago. All tables and their row counts:\n\n    docker compose exec data-warehouse psql -U warehouse_user -d warehouse -c \"select relname, n_live_tup from pg_stat_user_tables order by 1\""
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -437,20 +521,26 @@
       ]
     },
     {
-      "name": "Grade 5 – Replication and failover",
+      "name": "Grade 5 - Replication and failover",
       "description": "User Management's PostgreSQL: three nodes under repmgr behind pgpool\n(`user-management-service-db`). Registering a player is a write, so it must\nreach the primary: it shows the failover directly (no cache in between).",
       "item": [
         {
-          "name": "▶ Who is the primary",
+          "name": "MANUAL: Who is the primary",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "In PowerShell:\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nOne `primary`, two `standby`. Note which node is the primary."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -473,7 +563,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gatewayUrl}}/users/register",
+            "url": {
+              "raw": "{{gatewayUrl}}/users/register",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "register"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{foUsername}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{foUsername}}@example.com\",\n  \"packageId\": \"pkg-demo\"\n}",
@@ -482,11 +581,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -510,16 +607,22 @@
           ]
         },
         {
-          "name": "▶ Stop the primary",
+          "name": "MANUAL: Stop the primary",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
-            "description": "Docker Desktop → `tamagotchi-go` → press **Stop** on the node that\n`cluster show` named primary (e.g. `user-management-service-db-0`).\n\nThen go straight on to the next request."
+            "description": "Docker Desktop -> `tamagotchi-go` -> press **Stop** on the node that\n`cluster show` named primary (e.g. `user-management-service-db-0`).\n\nThen go straight on to the next request."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -542,7 +645,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gatewayUrl}}/users/register",
+            "url": {
+              "raw": "{{gatewayUrl}}/users/register",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "register"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{foUsername}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{foUsername}}@example.com\",\n  \"packageId\": \"pkg-demo\"\n}",
@@ -552,11 +664,9 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Send it right after stopping the primary, and again until it is 201.\nFor a few seconds, while repmgr promotes a standby, the service answers\n503 + Retry-After: 2 (a write in flight is not repeated blindly). Measured:\ntwo 503s, then every write 201."
           },
+          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -595,7 +705,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gatewayUrl}}/users/login",
+            "url": {
+              "raw": "{{gatewayUrl}}/users/login",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{foUsername}}\",\n  \"password\": \"{{password}}\"\n}",
@@ -604,11 +723,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -622,16 +739,22 @@
           ]
         },
         {
-          "name": "▶ Who is the primary now",
+          "name": "MANUAL: Who is the primary now",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "In PowerShell, against a node that is still running (not the one you stopped):\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n    docker compose exec -u 1001 user-management-service-db-2 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nThe stopped node is `failed`; a former standby is now `primary`."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -645,16 +768,22 @@
           ]
         },
         {
-          "name": "▶ Start the old primary again",
+          "name": "MANUAL: Start the old primary again",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
-            "description": "Docker Desktop → press **Start** on the node you stopped. After about 40 s:\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nIt is back as a `standby` of the new primary: it rejoined by itself."
+            "description": "Docker Desktop -> press **Start** on the node you stopped. After about 40 s:\n\n    docker compose exec -u 1001 user-management-service-db-1 /opt/bitnami/scripts/postgresql-repmgr/entrypoint.sh repmgr -f /opt/bitnami/repmgr/conf/repmgr.conf cluster show\n\nIt is back as a `standby` of the new primary: it rejoined by itself."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -668,16 +797,22 @@
           ]
         },
         {
-          "name": "▶ Redis too: master, 2 replicas, 3 Sentinels",
+          "name": "MANUAL: Redis too: master, 2 replicas, 3 Sentinels",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "In PowerShell:\n\n    docker compose exec redis-sentinel-1 redis-cli -p 26379 sentinel get-master-addr-by-name monster-raid-service-cache\n\nStop `monster-raid-service-cache` in Docker Desktop, run it again: within\nabout 5 s the address is a replica's (the Sentinels promoted it). Start the old\none again: about 15 s later it is a replica of the new master.\nEvery group at once: `docker compose exec redis-sentinel-1 redis-cli -p 26379 sentinel masters`"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -693,26 +828,31 @@
       ]
     },
     {
-      "name": "Grade 6 – Caching",
+      "name": "Grade 6 - Caching",
       "description": "Commonly read GETs and authentication data come from the shared cache nodes.\nEvery cached read says where it came from in the X-Cache response header:\n`miss` (the database, now cached) or `hit` (the cache). Open the response's\nHeaders tab.",
       "item": [
         {
           "name": "My profile, first read (X-Cache: miss)",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": "{{gatewayUrl}}/users/{{userId}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/{{userId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -730,19 +870,24 @@
           "name": "My profile again (X-Cache: hit)",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": "{{gatewayUrl}}/users/{{userId}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/{{userId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
               ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -774,7 +919,15 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{packageRegistryUrl}}/packages",
+            "url": {
+              "raw": "{{packageRegistryUrl}}/packages",
+              "host": [
+                "{{packageRegistryUrl}}"
+              ],
+              "path": [
+                "packages"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Demo package\",\n  \"version\": \"1.0.{{$timestamp}}\",\n  \"description\": \"Lab 5 demo\",\n  \"moderatorIds\": [\n    \"{{userId}}\"\n  ]\n}",
@@ -784,11 +937,9 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Registered by the stack's seeded admin, with the demo player as its moderator."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -807,11 +958,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/packages/{{packageId}}",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/packages/{{packageId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "packages",
+                "{{packageId}}"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -830,11 +988,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/packages/{{packageId}}",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/packages/{{packageId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "packages",
+                "{{packageId}}"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -866,7 +1031,17 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{packageRegistryUrl}}/packages/{{packageId}}/stat-definitions",
+            "url": {
+              "raw": "{{packageRegistryUrl}}/packages/{{packageId}}/stat-definitions",
+              "host": [
+                "{{packageRegistryUrl}}"
+              ],
+              "path": [
+                "packages",
+                "{{packageId}}",
+                "stat-definitions"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"statDefinitions\": {\n    \"hunger\": {\n      \"maxValue\": 100,\n      \"bonusThreshold\": 80,\n      \"bonusMultiplier\": 1.5\n    },\n    \"happiness\": {\n      \"maxValue\": 100,\n      \"bonusThreshold\": 60,\n      \"bonusMultiplier\": 1.1\n    }\n  }\n}",
@@ -876,11 +1051,9 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "After the database commit, Package Registry deletes the package's cache key."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -898,11 +1071,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/packages/{{packageId}}",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/packages/{{packageId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "packages",
+                "{{packageId}}"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -921,12 +1101,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/metrics",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/metrics",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "metrics"
+              ]
             },
             "description": "Every request above with a Bearer token was checked by the gateway once\n(signature), then found in the cache (`gateway:token:<sha256>`, until the\ntoken's exp, at most 5 min). The log shows it too:\n\n    docker compose logs --since 5m gateway | Select-String \"cache (hit|miss)\""
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -945,7 +1131,7 @@
       ]
     },
     {
-      "name": "Grade 7 – Consistent hashing and the sharded cache",
+      "name": "Grade 7 - Consistent hashing and the sharded cache",
       "description": "Every key goes to one of cache-1..3, picked by our consistent-hash ring\n(FNV-1a + fmix32, 160 virtual nodes per node), the same in TypeScript, Go and\nPython. The research: README, \"Cache Sharding with Consistent Hashing\".",
       "item": [
         {
@@ -953,12 +1139,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{prometheusUrl}}/api/v1/query?query=sum by (node) (cache_requests_total)",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{prometheusUrl}}/api/v1/query?query=sum%20by%20(node)%20(cache_requests_total)",
+              "host": [
+                "{{prometheusUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "query"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "sum%20by%20(node)%20(cache_requests_total)"
+                }
+              ]
             },
             "description": "Prometheus adds up cache_requests_total from every replica of every service, per cache node: all three nodes get traffic."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -977,16 +1177,22 @@
           ]
         },
         {
-          "name": "▶ Keys spread over the three nodes",
+          "name": "MANUAL: Keys spread over the three nodes",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "In PowerShell, in `pad-team-14-tamagotchi-go`:\n\n    $p = (Select-String '^CACHE_PASSWORD=' .env).Line.Split('=',2)[1]\n    foreach ($n in 'cache-1','cache-2','cache-3') { \"$n : $(docker compose exec $n valkey-cli -a $p --no-auth-warning dbsize)\" }\n\nEach node holds a share. The keys on one node, from several services:\n\n    docker compose exec cache-2 valkey-cli -a $p --no-auth-warning --scan"
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1000,16 +1206,22 @@
           ]
         },
         {
-          "name": "▶ Why a ring: measured",
+          "name": "MANUAL: Why a ring: measured",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
             "description": "In PowerShell, in `pad-team-14-tamagotchi-go\\hash-ring`:\n\n    npm install\n    npm run stats\n\nWith 1 virtual node the split is about 5% / 34% / 61%; with 160, a third\neach. Adding a 4th node moves about 25% of the keys on the ring, against 75%\nwith `hash mod N`. The three ports agree on one file of test vectors:\n`cd python; python -m unittest -v`."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1025,8 +1237,8 @@
       ]
     },
     {
-      "name": "Grade 9 – Long-running sagas, coordinator in the Message Broker",
-      "description": "The coordinator runs each saga's steps in order (POST /saga-steps on each\nservice). If a step says no, it undoes the finished steps in reverse order.\nHere: raid-activation = Package Registry `mark-activating` → Monster Raid\n`create-raid` → Package Registry `activate`.",
+      "name": "Grade 9 - Long-running sagas, coordinator in the Message Broker",
+      "description": "The coordinator runs each saga's steps in order (POST /saga-steps on each\nservice). If a step says no, it undoes the finished steps in reverse order.\nHere: raid-activation = Package Registry `mark-activating` -> Monster Raid\n`create-raid` -> Package Registry `activate`.",
       "item": [
         {
           "name": "A draft raid config",
@@ -1046,7 +1258,15 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{packageRegistryUrl}}/raid-configs",
+            "url": {
+              "raw": "{{packageRegistryUrl}}/raid-configs",
+              "host": [
+                "{{packageRegistryUrl}}"
+              ],
+              "path": [
+                "raid-configs"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"guildId\": \"{{guildId}}\",\n  \"monsterName\": \"Demo Wyrm {{$timestamp}}\",\n  \"maxHp\": 1000,\n  \"duration\": 600,\n  \"rewards\": {\n    \"coins\": 50\n  },\n  \"createdByAdminId\": \"{{adminId}}\"\n}",
@@ -1055,11 +1275,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1087,7 +1305,21 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{brokerUrl}}/sagas?wait=15s",
+            "url": {
+              "raw": "{{brokerUrl}}/sagas?wait=15s",
+              "host": [
+                "{{brokerUrl}}"
+              ],
+              "path": [
+                "sagas"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "15s"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"saga\": \"raid-activation\",\n  \"payload\": {\n    \"raidConfigId\": \"{{raidConfigId}}\",\n    \"configId\": \"{{raidConfigId}}\",\n    \"guildId\": \"{{guildId}}\",\n    \"monsterName\": \"Rollback Wyrm\",\n    \"maxHp\": 0,\n    \"duration\": 600,\n    \"rewards\": {\n      \"coins\": 50\n    },\n    \"previousRaidId\": null\n  }\n}",
@@ -1097,11 +1329,9 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Started on the coordinator directly, with a raid Monster Raid must refuse.\nStep 1 marks the config `activating`; step 2 answers 422; the coordinator\ncompensates step 1 (the config goes back to `draft`); step 3 never runs."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1133,12 +1363,20 @@
                 "value": "{{adminId}}"
               }
             ],
-            "url": "{{packageRegistryUrl}}/raid-configs/{{raidConfigId}}/activate",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{packageRegistryUrl}}/raid-configs/{{raidConfigId}}/activate",
+              "host": [
+                "{{packageRegistryUrl}}"
+              ],
+              "path": [
+                "raid-configs",
+                "{{raidConfigId}}",
+                "activate"
+              ]
             },
             "description": "After the rollback the config is a draft again, so it can be activated. Package Registry starts the raid-activation saga on the broker."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1164,11 +1402,18 @@
                 "value": "{{adminKey}}"
               }
             ],
-            "url": "{{brokerUrl}}/sagas/{{activationSagaId}}",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{brokerUrl}}/sagas/{{activationSagaId}}",
+              "host": [
+                "{{brokerUrl}}"
+              ],
+              "path": [
+                "sagas",
+                "{{activationSagaId}}"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1193,12 +1438,24 @@
                 "value": "{{adminKey}}"
               }
             ],
-            "url": "{{brokerUrl}}/sagas?limit=50",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{brokerUrl}}/sagas?limit=50",
+              "host": [
+                "{{brokerUrl}}"
+              ],
+              "path": [
+                "sagas"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
             },
             "description": "Run the Battle collection before the demo and a battle-settlement (6 steps, 4 services) is in this list too: open it with GET /sagas/<its sagaId>."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1208,7 +1465,7 @@
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const counts = {};",
                   "pm.response.json().forEach(s => { const k = s.saga + ': ' + s.state; counts[k] = (counts[k] || 0) + 1; });",
-                  "Object.entries(counts).sort().forEach(([k, n]) => pm.test(`${k} × ${n}`, () => {}));"
+                  "Object.entries(counts).sort().forEach(([k, n]) => pm.test(`${k} x ${n}`, () => {}));"
                 ]
               }
             }
@@ -1219,11 +1476,17 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{brokerUrl}}/metrics",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{brokerUrl}}/metrics",
+              "host": [
+                "{{brokerUrl}}"
+              ],
+              "path": [
+                "metrics"
+              ]
             }
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1241,20 +1504,26 @@
       ]
     },
     {
-      "name": "Grade 10 – Postman, diagram, Docker Hub, README",
+      "name": "Grade 10 - Postman, diagram, Docker Hub, README",
       "description": "",
       "item": [
         {
-          "name": "▶ Collections, Docker Hub, README",
+          "name": "MANUAL: Collections, Docker Hub, README",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/health",
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{gatewayUrl}}/health",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
             },
-            "description": "- Postman: right-click a service collection → Run collection → Run. Gateway,\n  Package Registry, Message Broker, Battle and Monster Raid pass every check.\n- Docker Hub: every image has a description, e.g.\n  https://hub.docker.com/r/dackohn/message-broker,\n  https://hub.docker.com/r/dackohn/etl-service,\n  https://hub.docker.com/r/isstephy1/gateway\n- README: the \"Lab 5 Decisions\" section (cache, hash ring, replication,\n  warehouse, ETL, sagas and their compensations).\n- Diagram: grades 2 and 3 above."
+            "description": "- Postman: right-click a service collection -> Run collection -> Run. Gateway,\n  Package Registry, Message Broker, Battle and Monster Raid pass every check.\n- Docker Hub: every image has a description, e.g.\n  https://hub.docker.com/r/dackohn/message-broker,\n  https://hub.docker.com/r/dackohn/etl-service,\n  https://hub.docker.com/r/isstephy1/gateway\n- README: the \"Lab 5 Decisions\" section (cache, hash ring, replication,\n  warehouse, ETL, sagas and their compensations).\n- Diagram: grades 2 and 3 above."
           },
+          "response": [],
           "event": [
             {
               "listen": "test",
