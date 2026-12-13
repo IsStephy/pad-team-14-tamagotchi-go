@@ -1,0 +1,96 @@
+# Bug report form for the Lab Extra "Bounty Hunt".
+#
+# It asks for exactly what the lab requires in a ticket (scenario, steps,
+# image versions, time, Postman screenshots, logs), so every ticket can be
+# reproduced and fixed without asking for more. GitHub turns this file into a
+# form on "New issue"; fields marked required must be filled in to submit.
+# How a ticket is fixed and closed: README, "Bug Hunt: for testers".
+
+name: Bug report
+description: Something in Tamagotchi Go doesn't work as the README or the contract says.
+title: "[Bug]: "
+labels: ["bug", "bounty-hunt"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing our system! Before you start:
+        - **Search the open issues first.** Duplicates of the same bug don't count.
+        - **One bug per issue.**
+        - How to run the stack, test it and download logs: [Bug Hunt: for testers](https://github.com/IsStephy/pad-team-14-tamagotchi-go#bug-hunt-for-testers).
+        - Once we fix it, we comment here with the new image version. **You** retest it and close the issue when it's fixed.
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Scenario
+      description: The user flow you tested, and which part of the README or contract it checks.
+      placeholder: "A guild owner invites a friend, the friend joins a raid of that guild..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact requests in order (method, URL, body, which user), so we can repeat them.
+      placeholder: |
+        1. POST /users/register ... (player A)
+        2. POST /guilds {"name": "...", "ownerId": "<A>"}
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should have happened, according to the README or the contract.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead. Attach Postman screenshots of the responses (paste or drag them in).
+    validations:
+      required: true
+
+  - type: textarea
+    id: versions
+    attributes:
+      label: Image versions
+      description: The output of `docker compose images` (or at least the images involved).
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: time
+    attributes:
+      label: Time of testing (UTC)
+      placeholder: "2026-12-20 14:05 UTC"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        From the gateway's `GET /logs` (see the README), e.g.
+        `curl "http://localhost:8080/logs?requestId=<X-Request-Id>" -H "X-Admin-Key: <BROKER_ADMIN_KEY>"`,
+        or `docker compose logs <service>`. Paste the relevant lines or attach the file.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: client
+    attributes:
+      label: Client code (optional)
+      description: If you tested with your own client, the relevant code excerpt.
+      render: text
+    validations:
+      required: false
