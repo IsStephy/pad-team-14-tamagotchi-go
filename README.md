@@ -6,6 +6,123 @@ A distributed system of 8 microservices letting players raise, battle, and trade
 
 
 
+## Bug Hunt: for testers
+
+Lab Extra ("Bounty Hunt"): everything you need to run our system, test it and
+report a bug, in one place. The rest of this README is the full reference.
+
+### 1. Run the system
+
+You need Docker (Docker Desktop on Windows/macOS) and nothing else: every
+service runs from its published Docker Hub image.
+
+```bash
+git clone https://github.com/IsStephy/pad-team-14-tamagotchi-go.git
+cd pad-team-14-tamagotchi-go
+cp .env.example .env          # its placeholders already run the stack locally
+docker compose up -d
+docker compose ps             # wait until every container says (healthy)
+```
+
+**Quirks worth knowing:**
+- **It is a big stack:** 61 services, **73 containers** with the replicas,
+  including 1 primary + 2 replicas for every PostgreSQL database and 3 cache
+  nodes. Give Docker plenty of memory, and expect the first start to take a
+  few minutes while the images download and the databases initialise.
+- **`.env.example` runs as it is.** Each placeholder is read by both sides
+  that need it (a service and its database, a caller and the service it
+  calls), so the stack works without changing anything. If you replace
+  values:
+  - **every `SERVICE_KEY_*` must stay different.** User Management tells
+    the calling service apart by its key, so two services with the same
+    key are refused ("this service may not call this method");
+  - **values inside URLs** (database and Redis passwords) must be URL-safe:
+    generate them with `openssl rand -hex 16`.
+
+  `.env.example` explains every variable.
+- **Start from a clean state** if an earlier run left old data:
+  `docker compose down -v` deletes every database volume.
+- **Image versions:** every image in [`docker-compose.yml`](docker-compose.yml)
+  is pinned to an exact version (see [Docker Hub Images](#docker-hub-images)).
+  Run `docker compose pull` after pulling a new commit, and **put those
+  versions in your bug report**: `docker compose images` lists them.
+
+| What | Where |
+|---|---|
+| Gateway (every player request goes through it) | `http://localhost:8080` |
+| Message Broker | `http://localhost:8090` |
+| Grafana dashboards | `http://localhost:3000`, user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env` |
+| Swagger UI of a service | `/docs` on that service; every endpoint is also described under [Communication Contract](#communication-contract) |
+
+### 2. Test it
+
+[`collections/`](collections) holds one Postman collection per service (see
+[API Collections](#api-collections)). Import them, then set the collection
+variables that hold keys (`gatewayKey`, `brokerKey`, `guildServiceKey`, ...)
+to the matching values in your `.env`. Each collection registers its own test players through the
+gateway, and every run uses new ids, so you can run them as often as you like.
+
+### 3. Download the logs
+
+Attach logs to every bug report. Two ways to get them:
+
+- **Gateway `GET /logs`**: every service's logs from Loki, one JSON object
+  per line. It needs the broker's admin key, `BROKER_ADMIN_KEY` from `.env`:
+
+  ```bash
+  # One service, the last 15 minutes
+  curl -s "http://localhost:8080/logs?service=guild-service&since=15m" -H "X-Admin-Key: <BROKER_ADMIN_KEY>" -o guild.ndjson
+  # Everything one request touched, across services (requestId is in every response's X-Request-Id)
+  curl -s "http://localhost:8080/logs?requestId=<id>" -H "X-Admin-Key: <BROKER_ADMIN_KEY>" -o request.ndjson
+  ```
+
+  Filters: `service`, `level`, `requestId`, `since`, `until`, `limit` (at
+  most 24 h and 5,000 lines per download). Tokens are redacted.
+- **Grafana** (`http://localhost:3000`) → Explore → Loki, or
+  `docker compose logs <service>` for one container.
+
+### 4. Report a bug
+
+Open an issue with the **Bug report** template
+([New issue](https://github.com/IsStephy/pad-team-14-tamagotchi-go/issues/new/choose)).
+It asks for what the lab requires:
+- the scenario you tested;
+- exact steps to reproduce it;
+- the image versions (`docker compose images`);
+- when you tested it, in UTC;
+- what you expected and what happened, with Postman screenshots;
+- the logs (above), and client code if you used your own client.
+
+One bug per issue, please: search the open issues first, as duplicates don't
+count.
+
+### 5. How a ticket moves from open to closed
+
+The person who opened a ticket is the one who closes it. We don't close bug
+hunt tickets ourselves.
+
+1. **We investigate.** A team member assigns the ticket to themselves, finds
+   the root cause, and fixes it.
+2. **We ship the fix.** The fix is released as a **new image version** on
+   Docker Hub, and the compose file on `main` is updated to it.
+3. **The fixer comments and hands it back.** Whoever fixed it writes a
+   comment on the ticket:
+   - what the root cause was and what changed;
+   - the **new image version** that contains the fix (e.g.
+     `isstephy1/guild-service:v5.3.2`), and a link to the PR;
+   - how to check it: `git pull`, then `docker compose pull` and
+     `docker compose up -d`, then the reproduction steps again.
+
+   Then they move the ticket to the **test** status on the
+   [project board](https://github.com/users/IsStephy/projects/2), if the board
+   has one. If it doesn't, the ticket stays **In Progress**, and the comment is
+   the signal that it is ready to check.
+4. **The reporter validates.** The person who opened the ticket retests with
+   the new version:
+   - **fixed:** they close the ticket as **completed** ("Close as completed").
+   - **still broken:** they comment with what they saw (new logs and
+     versions), and the ticket goes back to us.
+
 ## Service Boundaries
 
 ### User Management Service
@@ -3266,7 +3383,7 @@ subscribes to no topic yet.
 3.13 + FastAPI, in [`Dackohn/service-discovery`](https://github.com/Dackohn/service-discovery);
 the full API is in its README.
 
-**In the shared stack** it runs from `dackohn/service-discovery:latest` on
+**In the shared stack** it runs from `dackohn/service-discovery:v5.0.1` on
 port `8089`, and every scaled service waits for it to be healthy. Set
 `DISCOVERY_KEY` in `.env`; every service registering and the gateway use the
 same value.
@@ -3363,7 +3480,7 @@ API is in its README.
   errors; each reroute is logged as `request rerouted` / `event rerouted`
   with the failed and the new instance.
 
-**In the shared stack** it runs from `dackohn/message-broker:latest` on port
+**In the shared stack** it runs from `dackohn/message-broker:v5.0.2` on port
 `8090`, waits for Service Discovery, registers itself there and reads every
 service's instances from it. Every call except `GET /health` needs
 `X-Broker-Key` (`BROKER_KEY` in `.env`).
@@ -3471,7 +3588,7 @@ and how to add a source.
 **In the shared stack:**
 - `data-warehouse`: PostgreSQL 16, published on `127.0.0.1:5440` only, its own
   volume. The ETL creates its schema at start-up; nobody else writes to it.
-- `etl-service`: `dackohn/etl-service:latest` on port `8091`, **one replica**.
+- `etl-service`: `dackohn/etl-service:v5.4.0` on port `8091`, **one replica**.
   It runs once at start-up, every `ETL_INTERVAL_SECONDS` (default `300`) and
   on `POST /runs`. It registers with Service Discovery (no topics), so
   Prometheus scrapes its `/metrics` and probes its `/health`.
@@ -3985,20 +4102,24 @@ Adding yours: export in Postman **v2.1** format, name it
 ## Docker Hub Images
 
 Every service is published as a **public** Docker Hub image, tagged with its
-version. These are the images [`docker-compose.yml`](docker-compose.yml) runs.
+version. These are the images [`docker-compose.yml`](docker-compose.yml) runs,
+each **pinned to an exact version**, never `:latest`, so everyone runs the
+same images and a bug report can name the version it was found in. When a
+fix is validated, its new version replaces the tag here and in the compose
+file on `main` (see [Bug Hunt: for testers](#bug-hunt-for-testers)).
 
 | Service | Image | Needs | Port |
 |---|---|---|---|
-| User Management | [`pshasuleiman/user-management-service:latest`](https://hub.docker.com/r/pshasuleiman/user-management-service) | PostgreSQL 16 | `8081` |
-| Battle | [`pshasuleiman/battle-service:latest`](https://hub.docker.com/r/pshasuleiman/battle-service) | PostgreSQL 16 + Redis 7 | `8082` |
-| Tamagotchi | [`dan1el50/tamagotchi-service:latest`](https://hub.docker.com/r/dan1el50/tamagotchi-service) | PostgreSQL 16 | `8083` |
-| Notification | [`dan1el50/notification-service:latest`](https://hub.docker.com/r/dan1el50/notification-service) | Redis 7 | `8084` |
-| Map | [`dackohn/map-service:latest`](https://hub.docker.com/r/dackohn/map-service) | Redis 7 | `8085` |
-| Monster Raid | [`dackohn/monster-raid-service:latest`](https://hub.docker.com/r/dackohn/monster-raid-service) | PostgreSQL 16 + Redis 7 | `8086` |
-| Guild | [`isstephy1/guild-service:latest`](https://hub.docker.com/r/isstephy1/guild-service) | PostgreSQL 16 | `8087` |
-| Package Registry | [`isstephy1/package-registry-service:latest`](https://hub.docker.com/r/isstephy1/package-registry-service) | PostgreSQL 16 | `8088` |
-| Gateway | [`isstephy1/gateway:latest`](https://hub.docker.com/r/isstephy1/gateway) | — | `8080` |
-| ETL | [`dackohn/etl-service:latest`](https://hub.docker.com/r/dackohn/etl-service) | PostgreSQL 16 (the Data Warehouse) | `8091` |
+| User Management | [`pshasuleiman/user-management-service:v5.1.1`](https://hub.docker.com/r/pshasuleiman/user-management-service) | PostgreSQL 16 | `8081` |
+| Battle | [`pshasuleiman/battle-service:v5.1.1`](https://hub.docker.com/r/pshasuleiman/battle-service) | PostgreSQL 16 + Redis 7 | `8082` |
+| Tamagotchi | [`dan1el50/tamagotchi-service:v5.4.0`](https://hub.docker.com/r/dan1el50/tamagotchi-service) | PostgreSQL 16 | `8083` |
+| Notification | [`dan1el50/notification-service:v5.1.0`](https://hub.docker.com/r/dan1el50/notification-service) | Redis 7 | `8084` |
+| Map | [`dackohn/map-service:v5.0.1`](https://hub.docker.com/r/dackohn/map-service) | Redis 7 | `8085` |
+| Monster Raid | [`dackohn/monster-raid-service:v5.0.1`](https://hub.docker.com/r/dackohn/monster-raid-service) | PostgreSQL 16 + Redis 7 | `8086` |
+| Guild | [`isstephy1/guild-service:v5.3.1`](https://hub.docker.com/r/isstephy1/guild-service) | PostgreSQL 16 | `8087` |
+| Package Registry | [`isstephy1/package-registry-service:v5.3.1`](https://hub.docker.com/r/isstephy1/package-registry-service) | PostgreSQL 16 | `8088` |
+| Gateway | [`isstephy1/gateway:v5.0.2`](https://hub.docker.com/r/isstephy1/gateway) | — | `8080` |
+| ETL | [`dackohn/etl-service:v5.4.0`](https://hub.docker.com/r/dackohn/etl-service) | PostgreSQL 16 (the Data Warehouse) | `8091` |
 
 ### Image tags
 
