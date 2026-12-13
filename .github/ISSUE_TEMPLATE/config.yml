@@ -1,0 +1,7 @@
+# Keeps blank issues possible, so nobody is ever blocked from reporting, and
+# points testers at the guide first.
+blank_issues_enabled: true
+contact_links:
+  - name: "Bug Hunt: how to run, test and report"
+    url: https://github.com/IsStephy/pad-team-14-tamagotchi-go#bug-hunt-for-testers
+    about: How to start the stack, which collections to use, how to download logs, and how a ticket gets closed.
