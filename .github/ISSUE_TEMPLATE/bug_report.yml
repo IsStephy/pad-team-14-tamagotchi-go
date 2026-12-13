@@ -18,7 +18,7 @@ body:
         - **Search the open issues first.** Duplicates of the same bug don't count.
         - **One bug per issue.**
         - How to run the stack, test it and download logs: [Bug Hunt: for testers](https://github.com/IsStephy/pad-team-14-tamagotchi-go#bug-hunt-for-testers).
-        - Once we fix it, we comment here with the new image version. **You** retest it and close the issue when it's fixed.
+        - We assign it to whoever implemented that service, and once it's fixed we comment here with the new image version. **You** retest it and close the issue when it's fixed.
 
   - type: textarea
     id: scenario

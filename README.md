@@ -101,8 +101,20 @@ count.
 The person who opened a ticket is the one who closes it. We don't close bug
 hunt tickets ourselves.
 
-1. **We investigate.** A team member assigns the ticket to themselves, finds
-   the root cause, and fixes it.
+1. **We assign it and investigate.** The ticket is assigned to the person
+   who implemented the service the bug is in. They find the root cause and
+   fix it:
+
+   | Bug in | Assign to |
+   |---|---|
+   | User Management, Battle | `pavelcium23` |
+   | Tamagotchi, Notification, ETL / Data Warehouse | `dan1el50` |
+   | Map, Monster Raid | `Dackohn` |
+   | Guild, Package Registry | `IsStephy` |
+   | The shared stack: Gateway, Service Discovery, Message Broker, `docker-compose.yml`, monitoring, the README | anyone on the team; whoever takes it assigns it to themselves |
+
+   A bug that crosses services goes to the owner of the service where the
+   root cause turns out to be; reassign it if that changes.
 2. **We ship the fix.** The fix is released as a **new image version** on
    Docker Hub, and the compose file on `main` is updated to it.
 3. **The fixer comments and hands it back.** Whoever fixed it writes a
