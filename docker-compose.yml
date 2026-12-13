@@ -13,7 +13,7 @@
 #   volume name    <service>-db-data         e.g. battle-service-db-data
 #   env prefix     <SERVICE>_                e.g. GUILD_DB_PASSWORD
 #   image          your published Docker Hub image, never a build: context;
-#                  the stack uses :latest - the newest release to main
+#                  pinned to an exact version tag (vX.Y.Z), never :latest
 #
 # Databases publish no host port: services reach them over the Compose network
 # by service name. Claim your host port in the README's port table and add your
@@ -512,7 +512,7 @@ services:
     restart: unless-stopped
 
   user-management-service:
-    image: pshasuleiman/user-management-service:latest
+    image: pshasuleiman/user-management-service:v5.1.1
     # Replicas (Lab 3): each registers itself with Service Discovery under its
     # own hostname, so no container_name and no published port.
     deploy:
@@ -704,7 +704,7 @@ services:
         condition: service_healthy
 
   battle-service:
-    image: pshasuleiman/battle-service:latest
+    image: pshasuleiman/battle-service:v5.1.1
     # Replicas (Lab 3): each registers itself with Service Discovery under its
     # own hostname, so no container_name and no published port. Live turns
     # reach the sockets on every replica through Redis pub/sub.
@@ -872,7 +872,7 @@ services:
     restart: unless-stopped
 
   tamagotchi-service:
-    image: dan1el50/tamagotchi-service:latest
+    image: dan1el50/tamagotchi-service:v5.4.0
     depends_on:
       tamagotchi-service-db:
         condition: service_healthy
@@ -990,7 +990,7 @@ services:
         condition: service_healthy
 
   notification-service:
-    image: dan1el50/notification-service:latest
+    image: dan1el50/notification-service:v5.1.0
     depends_on:
       notification-service-db:
         condition: service_healthy
@@ -1076,7 +1076,7 @@ services:
         condition: service_healthy
 
   map-service:
-    image: dackohn/map-service:latest
+    image: dackohn/map-service:v5.0.1
     depends_on:
       map-service-db:
         condition: service_healthy
@@ -1271,7 +1271,7 @@ services:
       redis-replication: {ipv4_address: 172.29.14.203}
 
   monster-raid-service:
-    image: dackohn/monster-raid-service:latest
+    image: dackohn/monster-raid-service:v5.0.1
     depends_on:
       monster-raid-service-db:
         condition: service_healthy
@@ -1431,9 +1431,10 @@ services:
     restart: unless-stopped
 
   guild-service:
-    # :latest = the newest version released to main (moved by the repo's release
-    # workflow). Run `docker compose pull` to get a new release.
-    image: isstephy1/guild-service:latest
+    # Pinned to an exact version, never :latest, so everyone runs the same
+    # images and a bug report names the version it was found in. A fix ships
+    # as a new version, which replaces this tag once it is validated.
+    image: isstephy1/guild-service:v5.3.1
     depends_on:
       guild-service-db:
         condition: service_healthy
@@ -1571,9 +1572,10 @@ services:
     restart: unless-stopped
 
   package-registry-service:
-    # :latest = the newest version released to main (moved by the repo's release
-    # workflow). Run `docker compose pull` to get a new release.
-    image: isstephy1/package-registry-service:latest
+    # Pinned to an exact version, never :latest, so everyone runs the same
+    # images and a bug report names the version it was found in. A fix ships
+    # as a new version, which replaces this tag once it is validated.
+    image: isstephy1/package-registry-service:v5.3.1
     depends_on:
       package-registry-service-db:
         condition: service_healthy
@@ -1659,9 +1661,10 @@ services:
     restart: unless-stopped
 
   etl-service:
-    # :latest = the newest version released to main (moved by the repo's release
-    # workflow). Run `docker compose pull` to get a new release.
-    image: dackohn/etl-service:latest
+    # Pinned to an exact version, never :latest, so everyone runs the same
+    # images and a bug report names the version it was found in. A fix ships
+    # as a new version, which replaces this tag once it is validated.
+    image: dackohn/etl-service:v5.4.0
     # No depends_on on the sources: a source that is down is skipped (the run
     # ends "partial", or "failed" when no source loaded) and the next run
     # catches up.
@@ -1768,7 +1771,7 @@ services:
   # on start-up and send heartbeats; the registry is in memory, so it needs no
   # database (instances register again after it restarts).
   service-discovery:
-    image: dackohn/service-discovery:latest
+    image: dackohn/service-discovery:v5.0.1
     environment:
       DISCOVERY_KEY: ${DISCOVERY_KEY:?set it in .env — copy .env.example}
       INSTANCE_TTL_SECONDS: ${INSTANCE_TTL_SECONDS:-30}
@@ -1803,7 +1806,7 @@ services:
   # on a topic and every subscribed service gets a copy (topic-based). It reads
   # the instances, and the topics they subscribe to, from Service Discovery.
   message-broker:
-    image: dackohn/message-broker:latest
+    image: dackohn/message-broker:v5.0.2
     depends_on:
       service-discovery:
         condition: service_healthy
@@ -1869,9 +1872,10 @@ services:
     restart: unless-stopped
 
   gateway:
-    # :latest = the newest version released to main (moved by the repo's release
-    # workflow). Run `docker compose pull` to get a new release.
-    image: isstephy1/gateway:latest
+    # Pinned to an exact version, never :latest, so everyone runs the same
+    # images and a bug report names the version it was found in. A fix ships
+    # as a new version, which replaces this tag once it is validated.
+    image: isstephy1/gateway:v5.0.2
     depends_on:
       service-discovery:
         condition: service_healthy
