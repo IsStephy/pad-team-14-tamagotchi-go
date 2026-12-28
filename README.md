@@ -4122,8 +4122,8 @@ file on `main` (see [Bug Hunt: for testers](#bug-hunt-for-testers)).
 
 | Service | Image | Needs | Port |
 |---|---|---|---|
-| User Management | [`pshasuleiman/user-management-service:v5.1.1`](https://hub.docker.com/r/pshasuleiman/user-management-service) | PostgreSQL 16 | `8081` |
-| Battle | [`pshasuleiman/battle-service:v5.1.1`](https://hub.docker.com/r/pshasuleiman/battle-service) | PostgreSQL 16 + Redis 7 | `8082` |
+| User Management | [`pshasuleiman/user-management-service:v5.1.2`](https://hub.docker.com/r/pshasuleiman/user-management-service) | PostgreSQL 16 | `8081` |
+| Battle | [`pshasuleiman/battle-service:v5.1.2`](https://hub.docker.com/r/pshasuleiman/battle-service) | PostgreSQL 16 + Redis 7 | `8082` |
 | Tamagotchi | [`dan1el50/tamagotchi-service:v5.4.0`](https://hub.docker.com/r/dan1el50/tamagotchi-service) | PostgreSQL 16 | `8083` |
 | Notification | [`dan1el50/notification-service:v5.1.0`](https://hub.docker.com/r/dan1el50/notification-service) | Redis 7 | `8084` |
 | Map | [`dackohn/map-service:v5.0.1`](https://hub.docker.com/r/dackohn/map-service) | Redis 7 | `8085` |
