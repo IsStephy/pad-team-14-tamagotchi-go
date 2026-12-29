@@ -3,7 +3,7 @@
 # Runs the published services, each with the database(s) it owns, straight from
 # their Docker Hub images — no source checkout of any service repo needed.
 #
-#   cp .env.example .env     # then replace every change_me
+#   cp .env.example .env     # its placeholders already run the stack locally
 #   docker compose up -d
 #
 # Adding your service — conventions, so entries don't collide:
