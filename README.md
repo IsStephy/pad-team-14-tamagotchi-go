@@ -3785,7 +3785,7 @@ published service together with the database(s) it owns, from their Docker Hub
 images — no source checkout of any service repo, just Docker.
 
 ```bash
-cp .env.example .env     # then replace every change_me
+cp .env.example .env     # its placeholders already run the stack locally
 docker compose up -d
 docker compose ps        # wait until everything is healthy
 ```
@@ -4293,10 +4293,6 @@ The team's rule, applied by each repo's release workflow
   The previous version is read from the repo's git tags, and the merged branch
   from GitHub's merge commit (`Merge pull request #N from <user>/feature/...`) —
   one more reason PRs are merged with a merge commit.
-- **`docker-compose.yml` runs every service from `latest`**: the stack
-  follows each release to `main` without a CPR change. Run
-  `docker compose pull` to fetch new releases; to reproduce an older stack,
-  pin an exact `vX.Y.Z` instead.
 
 Older tags (`v1.x.y` from Lab 1, and the single `v2` tag Guild and Package
 Registry used briefly in Lab 2) stay on Docker Hub; new releases follow the
@@ -4306,9 +4302,10 @@ rule above.
 
 - Docker with Compose v2 (`docker compose version`) — no language toolchain or
   local database needed.
-- A `.env` created from [`.env.example`](.env.example) with real values for
-  every `change_me`. Passwords are embedded in connection URLs, so use URL-safe
-  characters (`openssl rand -hex 16`).
+- A `.env` copied from [`.env.example`](.env.example). Its placeholders work
+  as they are; change them only if you expose the stack (see
+  [Security](#security)). Passwords are embedded in connection URLs, so new
+  ones must be URL-safe (`openssl rand -hex 16`).
 - The host ports above free on your machine (override with the `*_PORT`
   variables if not).
 
