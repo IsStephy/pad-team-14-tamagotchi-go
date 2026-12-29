@@ -1852,14 +1852,11 @@ Success Response (200 OK): `{"result": {...}}`: what the step did, e.g. `{raidCo
 
 ## Lab 5 Decisions
 
-> **Status: in review (#211, PR #247).** These are the shared choices for
-> Lab 5. They change the communication contract, so the PR needs
-> **2 approvals**, and nobody changes their service for Lab 5 until it is
-> merged.
->
-> **Votes so far:** replication **A** (bitnamilegacy repmgr + pgpool),
-> **Valkey 8**, **our own hash ring**: Denis, Daniel and Stefan. Pavel to vote.
-> Rows still marked *owner to confirm* wait for that owner.
+> **Status: decided and running.** These are the shared choices for Lab 5,
+> agreed in #211 and merged in PR #247. Everything described here is in
+> `docker-compose.yml` and starts with `docker compose up -d`. They are part
+> of the communication contract, so changing one needs a PR with
+> **2 approvals**.
 
 ### Cache settings and key naming
 
@@ -2533,8 +2530,8 @@ Every service, the data store it owns, and how requests reach them. The
 service-to-service call and every event: requests go on the target
 service's queue and one replica answers; events go on a topic and every
 subscribed service gets a copy. Components drawn **dashed in red** are
-**Lab 5, planned** (the shared choices are proposed in PR #247):
-they are not in `docker-compose.yml` yet.
+the **Lab 5 additions** (see [Lab 5 Decisions](#lab-5-decisions)): they are in
+`docker-compose.yml` and run with the rest of the stack.
 
 **Load balancing.** Each service runs as several replicas, and each replica
 registers with Service Discovery: its address, its gRPC port and the topics it
@@ -2557,7 +2554,7 @@ replica's own address instead; see [Running across machines](#running-across-mac
 | **Dotted grey arrow** | an event: published on a topic, stored on disk by the broker, and delivered as one copy to every subscribed service (topics and subscribers: [Topics](#topics)); copies that are never acknowledged end in the Dead Letter Channel |
 | **Teal arrow** | Service Discovery: every replica registers its address, gRPC port and topics, sends heartbeats and deregisters; Service Discovery checks each one's `/health`, sends alerts to Telegram, and lists every instance for the broker and for Prometheus |
 | **Purple arrow** | monitoring: Prometheus scrapes `GET /metrics` on every replica (targets from Service Discovery), the blackbox exporter probes every `/health`, Promtail ships every container's logs to Loki, Grafana shows both, and the Gateway's `GET /logs` downloads them from Loki |
-| **Red dashed** | Lab 5, planned: replication and failover of every data store, the shared cache (3 Valkey nodes on a consistent-hash ring), the ETL into the Data Warehouse, and the saga coordinator in the broker |
+| **Red dashed** | Lab 5 additions, running in the stack: replication and failover of every data store, the shared cache (3 Valkey nodes on a consistent-hash ring), the ETL into the Data Warehouse, and the saga coordinator in the broker |
 | **Colour** | which tier a service belongs to; the Gateway is amber, the Message Broker orange, the infrastructure (Service Discovery, `ws-proxy`) teal, monitoring light purple |
 
 **Who calls whom** (the amber arrow), every call through the broker:
@@ -2773,6 +2770,11 @@ Workflow rules for Team 14 — Tamagotchi Go (CPR + all submodules follow the sa
 
 ## Getting Started
 
+> **For team members only.** The service repos behind the submodules are
+> private, so the commands below fail with "Repository not found" for anyone
+> else. To run or test the system you don't need them: every service runs from
+> its Docker Hub image, see [Bug Hunt: for testers](#bug-hunt-for-testers).
+
 Clone the CPR together with all submodules:
 
 ```bash
@@ -2795,7 +2797,7 @@ git submodule update --remote --merge
 Each submodule is an independent service repo — enter it and follow its own README for language-specific setup/run instructions:
 
 ```bash
-cd user-battle              # or tamagotchi-notification / map-raid / guild-registry
+cd guild-service            # or any other service folder, e.g. battle-service
 ```
 
 
@@ -4309,8 +4311,8 @@ file on `main` (see [Bug Hunt: for testers](#bug-hunt-for-testers)).
 | Notification | [`dan1el50/notification-service:v5.1.0`](https://hub.docker.com/r/dan1el50/notification-service) | Redis 7 | `8084` |
 | Map | [`dackohn/map-service:v5.0.1`](https://hub.docker.com/r/dackohn/map-service) | Redis 7 | `8085` |
 | Monster Raid | [`dackohn/monster-raid-service:v5.0.1`](https://hub.docker.com/r/dackohn/monster-raid-service) | PostgreSQL 16 + Redis 7 | `8086` |
-| Guild | [`isstephy1/guild-service:v5.3.1`](https://hub.docker.com/r/isstephy1/guild-service) | PostgreSQL 16 | `8087` |
-| Package Registry | [`isstephy1/package-registry-service:v5.3.1`](https://hub.docker.com/r/isstephy1/package-registry-service) | PostgreSQL 16 | `8088` |
+| Guild | [`isstephy1/guild-service:v5.3.2`](https://hub.docker.com/r/isstephy1/guild-service) | PostgreSQL 16 | `8087` |
+| Package Registry | [`isstephy1/package-registry-service:v5.3.2`](https://hub.docker.com/r/isstephy1/package-registry-service) | PostgreSQL 16 | `8088` |
 | Gateway | [`isstephy1/gateway:v5.0.2`](https://hub.docker.com/r/isstephy1/gateway) | — | `8080` |
 | ETL | [`dackohn/etl-service:v5.4.0`](https://hub.docker.com/r/dackohn/etl-service) | PostgreSQL 16 (the Data Warehouse) | `8091` |
 

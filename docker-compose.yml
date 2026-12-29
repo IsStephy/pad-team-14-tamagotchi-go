@@ -1438,7 +1438,7 @@ services:
     # Pinned to an exact version, never :latest, so everyone runs the same
     # images and a bug report names the version it was found in. A fix ships
     # as a new version, which replaces this tag once it is validated.
-    image: isstephy1/guild-service:v5.3.1
+    image: isstephy1/guild-service:v5.3.2
     depends_on:
       guild-service-db:
         condition: service_healthy
@@ -1579,7 +1579,7 @@ services:
     # Pinned to an exact version, never :latest, so everyone runs the same
     # images and a bug report names the version it was found in. A fix ships
     # as a new version, which replaces this tag once it is validated.
-    image: isstephy1/package-registry-service:v5.3.1
+    image: isstephy1/package-registry-service:v5.3.2
     depends_on:
       package-registry-service-db:
         condition: service_healthy
@@ -1873,6 +1873,15 @@ services:
       - "${GUILD_PORT:-8087}:8087"
       - "${PACKAGE_REGISTRY_PORT:-8088}:8088"
       - "${BATTLE_PORT:-8082}:8082"
+    # nginx itself, on a port only the container sees (ws-proxy/nginx.conf). Not
+    # one of the ports above: those answer for the service behind them, so the
+    # proxy would look broken whenever that service restarts.
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8099/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
     restart: unless-stopped
 
   gateway:
@@ -1975,6 +1984,12 @@ services:
     command: --config.file=/etc/blackbox/blackbox.yml
     volumes:
       - ./monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9115/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
     restart: unless-stopped
 
   loki:
@@ -2005,6 +2020,15 @@ services:
     volumes:
       - ./monitoring/promtail/promtail.yml:/etc/promtail/promtail.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    # /ready answers 200 once Promtail has found containers to read. The image
+    # has no wget or curl, so bash opens the connection itself (/dev/tcp) and
+    # checks the status line.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9080 && printf 'GET /ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
     restart: unless-stopped
 
   grafana:
