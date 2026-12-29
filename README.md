@@ -40,6 +40,15 @@ docker compose ps             # wait until every container says (healthy)
     generate them with `openssl rand -hex 16`.
 
   `.env.example` explains every variable.
+- **The stack needs `172.29.14.0/24` free** for its `redis-replication`
+  network. If `docker compose up -d` stops with `failed to create network
+  ..._redis-replication: ... networks have overlapping IPv4`, another Docker
+  network already uses `172.29.x` (`docker network ls`, then
+  `docker network inspect <name>`). Either remove it (`docker network rm
+  <name>`) or move this network: set `REDIS_REPLICATION_NET=10.214.14` (any
+  free `/24`, first three octets only) in your `.env` and run
+  `docker compose up -d` again. Every Redis node and Sentinel address follows
+  that variable.
 - **Start from a clean state** if an earlier run left old data:
   `docker compose down -v` deletes every database volume.
 - **Image versions:** every image in [`docker-compose.yml`](docker-compose.yml)
@@ -2037,8 +2046,8 @@ Postgres + Patroni image, plus running etcd.
 
 Three things that bite anyone adding a store:
 - **Sentinel watches the nodes by IP**, on the `redis-replication` network
-  (`172.29.14.0/24`; the blocks in use are listed at the top of
-  `docker-compose.yml`). Watched by name, a stopped container's name stops
+  (`172.29.14.0/24` by default, set by `REDIS_REPLICATION_NET`; the blocks in
+  use are listed at the top of `docker-compose.yml`). Watched by name, a stopped container's name stops
   resolving, Sentinel stalls on it (`+tilt`) and never fails over.
 - **With `bitnamilegacy/postgresql-repmgr` the app user is not a superuser.** A
   migration that creates a role (`etl_reader`) fails unless an init script,
