@@ -512,7 +512,7 @@ services:
     restart: unless-stopped
 
   user-management-service:
-    image: pshasuleiman/user-management-service:v5.1.1
+    image: pshasuleiman/user-management-service:v5.1.2
     # Replicas (Lab 3): each registers itself with Service Discovery under its
     # own hostname, so no container_name and no published port.
     deploy:
@@ -704,7 +704,7 @@ services:
         condition: service_healthy
 
   battle-service:
-    image: pshasuleiman/battle-service:v5.1.1
+    image: pshasuleiman/battle-service:v5.1.2
     # Replicas (Lab 3): each registers itself with Service Discovery under its
     # own hostname, so no container_name and no published port. Live turns
     # reach the sockets on every replica through Redis pub/sub.
