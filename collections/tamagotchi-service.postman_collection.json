@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "1b240c66-06bb-443f-9fef-7f795416b7dc",
     "name": "tamagotchi-service",
-    "description": "Tamagotchi creation, stats, primary choice, XP and ownership transfer.\n\nOwner: dan1el50. Port: 8083 (reached through the gateway on 8080).\n\nEverything goes through the API Gateway (`{{gatewayUrl}}`): players register and log in at User Management through it, and the gateway verifies their token and forwards requests with `X-User-Id` + `X-Gateway-Key` instead. Battle (`xp`, `transfer-owner`) and Monster Raid (`GET /tamagotchis/{id}`) call through the Message Broker (`{{brokerUrl}}`) with the broker's `X-Broker-Key` and their own `X-Service-Key`, and no token; the gateway no longer forwards calls between services. Battle's calls carry an `idempotencyKey`, and the run publishes a `battle.ended` twice to show the XP is awarded once. The service accepts nothing else - the `... without the gateway` request shows the 401. Each run registers new players (`{{runId}}`), so it can be run repeatedly.\n\nStat updates are checked against the package's stat definitions in Package Registry (through the gateway), so the setup folder registers a real package. Package Registry's admin is seeded by user id (PACKAGE_REGISTRY_INITIAL_ADMIN_USER_ID, `admin-1`), which no gateway login can be, so that one folder calls Package Registry directly and plays the gateway.\n\nSet these to the values in your .env (the defaults match .env.example): `{{gatewayKey}}` = GATEWAY_KEY, `{{battleServiceKey}}` = SERVICE_KEY_BATTLE, `{{monsterRaidServiceKey}}` = SERVICE_KEY_MONSTER_RAID. With newman: `--env-var gatewayKey=<key>` and so on.",
+    "description": "Tamagotchi creation, stats, primary choice, XP and ownership transfer.\n\nOwner: dan1el50. Port: 8083 (reached through the gateway on 8080).\n\nEverything goes through the API Gateway (`{{gatewayUrl}}`): players register and log in at User Management through it, and the gateway verifies their token and forwards requests with `X-User-Id` + `X-Gateway-Key` instead. Battle (`xp`, `transfer-owner`) and Monster Raid (`GET /tamagotchis/{id}`) call through the Message Broker (`{{brokerUrl}}`) with the broker's `X-Broker-Key` and their own `X-Service-Key`, and no token; the gateway no longer forwards calls between services. Battle's calls carry an `idempotencyKey`, and the run publishes a `battle.ended` twice to show the XP is awarded once (with `TAMAGOTCHI_APPLY_BATTLE_ENDED=true`; with the stack's default, the saga, it checks the event changes nothing). The service accepts nothing else - the `... without the gateway` request shows the 401. Each run registers new players (`{{runId}}`), so it can be run repeatedly.\n\nStat updates are checked against the package's stat definitions in Package Registry (through the gateway), so the setup folder registers a real package. Package Registry's admin is seeded by user id (PACKAGE_REGISTRY_INITIAL_ADMIN_USER_ID, `admin-1`), which no gateway login can be, so that one folder calls Package Registry directly and plays the gateway.\n\nSet these to the values in your .env (the defaults match .env.example): `{{gatewayKey}}` = GATEWAY_KEY, `{{battleServiceKey}}` = SERVICE_KEY_BATTLE, `{{monsterRaidServiceKey}}` = SERVICE_KEY_MONSTER_RAID. With newman: `--env-var gatewayKey=<key>` and so on.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "38273956"
   },
@@ -99,6 +99,14 @@
       "key": "unregisteredTamagotchiId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "tamagotchiAppliesBattleEnded",
+      "value": ""
+    },
+    {
+      "key": "levelBeforeSaga",
+      "value": ""
     }
   ],
   "item": [
@@ -1219,7 +1227,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('202 Accepted', function () { pm.response.to.have.status(202); });",
-                  "pm.test('Tamagotchi subscribes to battle.ended', function () { pm.expect(pm.response.json().subscribers).to.include('tamagotchi-service'); });"
+                  "// Tamagotchi subscribes only with TAMAGOTCHI_APPLY_BATTLE_ENDED=true; with the saga on (the stack's default) it doesn't.",
+                  "var applies = pm.response.json().subscribers.indexOf('tamagotchi-service') !== -1;",
+                  "pm.collectionVariables.set('tamagotchiAppliesBattleEnded', String(applies));",
+                  "pm.test('Notification subscribes to battle.ended', function () { pm.expect(pm.response.json().subscribers).to.include('notification-service'); });"
                 ]
               }
             }
@@ -1255,7 +1266,7 @@
           "response": []
         },
         {
-          "name": "The XP arrived: level 3",
+          "name": "The XP arrived: level 3 (level 2 with the saga on)",
           "event": [
             {
               "listen": "prerequest",
@@ -1273,7 +1284,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('level 3: 50 + 300 XP', function () { pm.expect(pm.response.json().level).to.eql(3); });"
+                  "var applies = pm.collectionVariables.get('tamagotchiAppliesBattleEnded') === 'true';",
+                  "var level = pm.response.json().level;",
+                  "pm.test(applies ? 'level 3: 50 + 300 XP' : 'still level 2: with the saga on, battle.ended changes nothing', function () { pm.expect(level).to.eql(applies ? 3 : 2); });"
                 ]
               }
             }
@@ -1314,7 +1327,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('202 Accepted', function () { pm.response.to.have.status(202); });",
-                  "pm.test('Tamagotchi subscribes to battle.ended', function () { pm.expect(pm.response.json().subscribers).to.include('tamagotchi-service'); });"
+                  "// Tamagotchi subscribes only with TAMAGOTCHI_APPLY_BATTLE_ENDED=true; with the saga on (the stack's default) it doesn't.",
+                  "var applies = pm.response.json().subscribers.indexOf('tamagotchi-service') !== -1;",
+                  "pm.collectionVariables.set('tamagotchiAppliesBattleEnded', String(applies));",
+                  "pm.test('Notification subscribes to battle.ended', function () { pm.expect(pm.response.json().subscribers).to.include('notification-service'); });"
                 ]
               }
             }
@@ -1350,7 +1366,7 @@
           "response": []
         },
         {
-          "name": "Still level 3: the second delivery added nothing",
+          "name": "Still the same level: the second delivery added nothing",
           "event": [
             {
               "listen": "prerequest",
@@ -1368,7 +1384,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('still level 3, not 4', function () { pm.expect(pm.response.json().level).to.eql(3); });"
+                  "var applies = pm.collectionVariables.get('tamagotchiAppliesBattleEnded') === 'true';",
+                  "var level = pm.response.json().level;",
+                  "pm.test(applies ? 'still level 3, not 4' : 'still level 2: with the saga on, battle.ended changes nothing', function () { pm.expect(level).to.eql(applies ? 3 : 2); });",
+                  "// The saga steps below start from this level.",
+                  "pm.collectionVariables.set('levelBeforeSaga', String(level));"
                 ]
               }
             }
@@ -1400,14 +1420,15 @@
           },
           "response": []
         }
-      ]
+      ],
+      "description": "Tamagotchi applies battle.ended only with TAMAGOTCHI_APPLY_BATTLE_ENDED=true (and SETTLEMENT_BY_SAGA=false). With the stack's default the battle-settlement saga awards the XP instead and Tamagotchi doesn't subscribe, so these requests check that the event changes nothing. The broker's list of subscribers tells which mode the stack runs in."
     },
     {
       "name": "Saga steps from the Message Broker's coordinator",
-      "description": "Tamagotchi's steps of the battle-settlement and raid-rewards sagas (POST /saga-steps, broker key only), called here through the broker's queue for Tamagotchi as the coordinator would call them. Every step is undone again, so the folder leaves the Tamagotchis as it found them.",
+      "description": "Tamagotchi's steps of the battle-settlement and raid-rewards sagas (POST /saga-steps, broker key only), called here through the broker's queue for Tamagotchi as the coordinator would call them. Every step is undone again, so the folder leaves the Tamagotchis as it found them. The levels are counted from the one the battle.ended folder ended on (3 when Tamagotchi applies the event, 2 with the saga on).",
       "item": [
         {
-          "name": "add-xp: 300 XP to the winner's primary (level 3 -> 4)",
+          "name": "add-xp: 300 XP to the winner's primary (one level up)",
           "event": [
             {
               "listen": "test",
@@ -1415,7 +1436,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('one change, now level 4', function () { var c = pm.response.json().result.changed; pm.expect(c).to.have.lengthOf(1); pm.expect(c[0].level).to.eql(4); });"
+                  "var before = Number(pm.collectionVariables.get('levelBeforeSaga') || 3);",
+                  "pm.test('one change, one level up', function () { var c = pm.response.json().result.changed; pm.expect(c).to.have.lengthOf(1); pm.expect(c[0].level).to.eql(before + 1); });"
                 ]
               }
             }
@@ -1459,7 +1481,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('the first result again', function () { pm.expect(pm.response.json().result.changed[0].level).to.eql(4); });"
+                  "var before = Number(pm.collectionVariables.get('levelBeforeSaga') || 3);",
+                  "pm.test('the first result again', function () { pm.expect(pm.response.json().result.changed[0].level).to.eql(before + 1); });"
                 ]
               }
             }
@@ -1495,7 +1518,7 @@
           "response": []
         },
         {
-          "name": "Level 4, once",
+          "name": "One level up, once",
           "event": [
             {
               "listen": "test",
@@ -1503,7 +1526,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('level 4', function () { pm.expect(pm.response.json().level).to.eql(4); });"
+                  "var before = Number(pm.collectionVariables.get('levelBeforeSaga') || 3);",
+                  "pm.test('one level up', function () { pm.expect(pm.response.json().level).to.eql(before + 1); });"
                 ]
               }
             }
@@ -1536,7 +1560,7 @@
           "response": []
         },
         {
-          "name": "Compensate: exactly that XP comes off (level 4 -> 3)",
+          "name": "Compensate: exactly that XP comes off (one level down)",
           "event": [
             {
               "listen": "test",
@@ -1544,7 +1568,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('one change undone, back to level 3', function () { var u = pm.response.json().result.undone; pm.expect(u).to.have.lengthOf(1); pm.expect(u[0].level).to.eql(3); });"
+                  "var before = Number(pm.collectionVariables.get('levelBeforeSaga') || 3);",
+                  "pm.test('one change undone, back to the level before', function () { var u = pm.response.json().result.undone; pm.expect(u).to.have.lengthOf(1); pm.expect(u[0].level).to.eql(before); });"
                 ]
               }
             }
@@ -1580,7 +1605,7 @@
           "response": []
         },
         {
-          "name": "Back to level 3",
+          "name": "Back to the level before the step",
           "event": [
             {
               "listen": "test",
@@ -1588,7 +1613,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('level 3', function () { pm.expect(pm.response.json().level).to.eql(3); });"
+                  "var before = Number(pm.collectionVariables.get('levelBeforeSaga') || 3);",
+                  "pm.test('the level before the step', function () { pm.expect(pm.response.json().level).to.eql(before); });"
                 ]
               }
             }
