@@ -58,7 +58,7 @@ docker compose ps             # wait until every container says (healthy)
 
 | What | Where |
 |---|---|
-| Gateway (every player request goes through it) | `http://localhost:8080` |
+| Gateway (every player request goes through it; its own endpoints are in [Gateway](#gateway)) | `http://localhost:8080` |
 | Message Broker | `http://localhost:8090` |
 | Grafana dashboards | `http://localhost:3000`, user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env` |
 | Swagger UI of a service | `/docs` on that service; every endpoint is also described under [Communication Contract](#communication-contract) |
@@ -3500,6 +3500,38 @@ admin is `admin-1`, seeded from `PACKAGE_REGISTRY_INITIAL_ADMIN_USER_ID`.
 **Events:** publishes none. **Receives** at `POST /events`, broker only
 (`X-Broker-Key`), deduplicated by `messageId` in PostgreSQL like Guild's; it
 subscribes to no topic yet.
+
+### Gateway
+
+**What it does:** the single entry point for players (Python + FastAPI, in
+[`Dackohn/gateway`](https://github.com/Dackohn/gateway)). It checks the
+player's token and passes each request on through the Message Broker; the
+routes it forwards are the ones under [Endpoints](#endpoints).
+
+**In the shared stack** it runs from `isstephy1/gateway:v5.0.2` on port `8080`.
+Its interactive API docs are at <http://localhost:8080/gateway/docs>, and its
+Postman collection is
+[`collections/gateway.postman_collection.json`](collections/gateway.postman_collection.json).
+
+Its own endpoints, which it answers itself:
+
+| Endpoint | Access | Answer |
+|---|---|---|
+| `GET /health` | Public | `200 {"status":"ok","service":"gateway","version","instanceId","uptimeSeconds","inFlightRequests","maxConcurrentRequests"}` |
+| `GET /health/services` | Public | `200 {"status":"ok","services":{"<service>":{"status":"ok","instances":[{"instanceId","url","status","code"}]}}}`; `503` with `"status":"degraded"` while a service has an instance down (that service is `degraded`, or `down` when none answers) |
+| `GET /ws/negotiate?path=<socket path>` | Player | `200 {"wsUrl"}` (see [WebSockets](#websockets)); `401` without a valid token, `404` for a path that is not a socket |
+| `GET /logs` | `X-Admin-Key` = `BROKER_ADMIN_KEY` | `200`, the logs as one JSON object per line (see [Download the logs](#3-download-the-logs)); `400` bad filter, `401` missing or wrong key, `503` Loki unreachable or `/logs` turned off |
+| `GET /metrics` | Public | `200`, Prometheus text (see [Monitoring](#monitoring)) |
+
+```bash
+curl http://localhost:8080/health
+curl http://localhost:8080/health/services    # every service behind it, and each replica
+```
+
+**Limits:** `504` after `GATEWAY_REQUEST_TIMEOUT_SECONDS` (10 s), `503` above
+`GATEWAY_MAX_CONCURRENT_REQUESTS` (100) at once, or 50 at once for one service
+(`503` with `Retry-After: 1`).
+`GET /health` is outside these limits.
 
 ### Service Discovery
 
