@@ -4135,6 +4135,9 @@ works without cloning its repo.
 | [`guild-service`](collections/guild-service.postman_collection.json) | Guild | `http://localhost:8087` |
 | [`package-registry-service`](collections/package-registry-service.postman_collection.json) | Package Registry | `http://localhost:8088` |
 | [`gateway`](collections/gateway.postman_collection.json) | Gateway (including `GET /logs`), with Guild and Package Registry behind it | `http://localhost:8080` |
+| [`message-broker`](collections/message-broker.postman_collection.json) | Message Broker: topics, events, requests through a service's queue, sagas | `http://localhost:8090` |
+| [`service-discovery`](collections/service-discovery.postman_collection.json) | Service Discovery: register, heartbeat, deregister, and the replicas of the stack | `http://localhost:8089` |
+| [`lab5-demo`](collections/lab5-demo.postman_collection.json) | The Lab 5 demo, one folder per grade (warehouse and ETL, replication, cache, hashing, sagas) | `http://localhost:8080`, `http://localhost:8090`, `http://localhost:8091`, `http://localhost:9090`, `http://localhost:8088` |
 
 Start the service, then in Postman use *File → Import*, select the `.json` and
 press **Run** — each collection runs top to bottom as one scenario, capturing
@@ -4147,10 +4150,25 @@ npx newman run collections/tamagotchi-service.postman_collection.json --env-var 
 npx newman run collections/notification-service.postman_collection.json --env-var brokerKey=<BROKER_KEY>
 npx newman run collections/map-service.postman_collection.json
 npx newman run collections/monster-raid-service.postman_collection.json --env-var packageRegistryServiceKey=<PACKAGE_REGISTRY_MONSTER_RAID_SERVICE_KEY> --env-var brokerKey=<BROKER_KEY>
-npx newman run collections/guild-service.postman_collection.json --env-var gatewayKey=<GATEWAY_KEY> --env-var monsterRaidServiceKey=<SERVICE_KEY_MONSTER_RAID>
+npx newman run collections/guild-service.postman_collection.json --env-var gatewayKey=<GATEWAY_KEY> --env-var monsterRaidServiceKey=<SERVICE_KEY_MONSTER_RAID> --env-var brokerKey=<BROKER_KEY>
 npx newman run collections/package-registry-service.postman_collection.json --env-var gatewayKey=<GATEWAY_KEY> --env-var brokerKey=<BROKER_KEY>
 npx newman run collections/gateway.postman_collection.json --env-var monsterRaidServiceKey=<SERVICE_KEY_MONSTER_RAID> --env-var adminKey=<BROKER_ADMIN_KEY>
+npx newman run collections/message-broker.postman_collection.json --env-var brokerKey=<BROKER_KEY> --env-var adminKey=<BROKER_ADMIN_KEY>
+npx newman run collections/service-discovery.postman_collection.json --env-var discoveryKey=<DISCOVERY_KEY>
 ```
+
+The **lab5-demo** collection is not in the block above: it is sent by hand in
+Postman, top to bottom, during the demo. Run its folder `0. Before the demo`
+first (it creates the demo player and its token). Steps whose name starts with
+`MANUAL:` are done in a terminal or Docker Desktop (stopping a database node,
+a cache node, ...); their description says what to do.
+
+The **message-broker** collection calls the broker directly with its key: it
+lists the topics, publishes an event, sends a request for Guild through its
+queue (the shared stack runs 3 Guild replicas) and starts and reads sagas. The
+**service-discovery** collection registers a test instance under its own
+service name, heartbeats and deregisters it, then lists the replicas of the
+shared stack.
 
 The **map-service** and **monster-raid-service** collections run the whole
 system the way a client does, through the gateway: each run registers new
@@ -4206,12 +4224,15 @@ collection variable in Postman:
 | Collection | Variable | Value from `.env` |
 |---|---|---|
 | guild-service, package-registry-service | `gatewayKey` | `GATEWAY_KEY` (they call their service directly, so they play the gateway) |
-| tamagotchi-service | `gatewayKey` | `GATEWAY_KEY` (its setup step registers a package directly at Package Registry) |
+| tamagotchi-service, battle-service | `gatewayKey` | `GATEWAY_KEY` (their setup step registers a package directly at Package Registry) |
+| lab5-demo | `gatewayKey` | `GATEWAY_KEY` |
 | guild-service, gateway, tamagotchi-service | `monsterRaidServiceKey` | `SERVICE_KEY_MONSTER_RAID` |
 | monster-raid-service | `packageRegistryServiceKey` | `PACKAGE_REGISTRY_MONSTER_RAID_SERVICE_KEY` |
 | user-management-service, tamagotchi-service | `battleServiceKey` | `SERVICE_KEY_BATTLE` |
 | user-management-service | `guildServiceKey`, `mapServiceKey` | `SERVICE_KEY_GUILD`, `SERVICE_KEY_MAP` |
-| user-management-service, notification-service | `brokerKey` | `BROKER_KEY` |
+| user-management-service, notification-service, tamagotchi-service, monster-raid-service, guild-service, package-registry-service, message-broker, lab5-demo | `brokerKey` | `BROKER_KEY` |
+| gateway, message-broker, lab5-demo | `adminKey` | `BROKER_ADMIN_KEY` (the admin key shared by the broker's saga reads, the ETL's run and report, and the gateway's `GET /logs`) |
+| service-discovery | `discoveryKey` | `DISCOVERY_KEY` |
 
 Adding yours: export in Postman **v2.1** format, name it
 `<service-name>.postman_collection.json`, and add a row to the table.
