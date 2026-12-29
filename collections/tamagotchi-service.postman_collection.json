@@ -32,12 +32,12 @@
     },
     {
       "key": "battleServiceKey",
-      "value": "change_me",
+      "value": "change_me_battle",
       "type": "string"
     },
     {
       "key": "monsterRaidServiceKey",
-      "value": "change_me",
+      "value": "change_me_monster_raid",
       "type": "string"
     },
     {

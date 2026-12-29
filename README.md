@@ -373,16 +373,24 @@ Reference implementations: the broker's `app/breaker.py` (Python) and Battle's
 | | `POST /users/login` | Public |
 | | `GET /.well-known/jwks.json` | Public |
 | | `GET /users/{userId}` | Player, or **Service** — Battle (both players exist), Guild (an invited member), Package Registry (a registered player) |
+| | `PATCH /users/{userId}` | Player (self) |
+| | `DELETE /users/{userId}` | Player (self) |
 | | `GET /users/{userId}/currency` | Player (self), or **Service** — Battle (the stakes) |
 | | `POST /users/{userId}/currency/adjust` | **Service** — Battle, Monster Raid (rewards); not routed by the gateway |
 | | `POST /users/{userId}/friends/{targetId}` | Player (self) |
 | | `GET /users/{userId}/friends` | Player (self) |
 | | `DELETE /users/{userId}/friends/{targetId}` | Player (self) |
 | | `POST /users/{userId}/enemies/{targetId}` | Player (self) |
+| | `DELETE /users/{userId}/enemies/{targetId}` | Player (self) |
+| | `PUT /users/{userId}/relationship/{targetId}` | Player (self) |
 | | `GET /users/{userId}/relationship/{targetId}` | Player (self), or **Service** — Map, Battle, Guild |
 | | `POST /events` | **Message Broker** only (`X-Broker-Key`); not routed by the gateway |
 | | `POST /saga-steps` | **Message Broker** only (`X-Broker-Key`, its saga coordinator); not routed by the gateway |
-| Battle | `POST /battles/challenge` | Player (self — the challenger) |
+| Battle | `POST /battles` | Player (self — `player1Id`) |
+| | `GET /battles` | Player |
+| | `GET /battles/reference` | Public in the service; the gateway asks for a token |
+| | `DELETE /battles/{battleId}` | Player (any signed-in player, no participant check) |
+| | `POST /battles/challenge` | Player (self — the challenger) |
 | | `POST /battles/{battleId}/accept` | Player (self — the challenged player) |
 | | `GET /battles/{battleId}` | Player |
 | | `POST /battles/{battleId}/action` | Player (self — a participant) |
@@ -513,11 +521,36 @@ Success Response (200 OK):
 {
   "userId": "string",
   "username": "string",
+  "email": "string",
   "profile": "string",
+  "packageId": "string",
   "level": "int",
   "xp": "int"
 }
 ```
+
+**Update Player**
+
+`PATCH` `/users/{userId}` — Description: Changes the player's own profile data. Send only the fields you want to change; unknown fields are rejected. Payload:
+
+```json
+{
+  "profile": "string (optional)",
+  "email": "string (optional, a valid email)",
+  "level": "int (optional, 1 or more)",
+  "xp": "int (optional, 0 or more)"
+}
+```
+
+Success Response (200 OK): the updated player, same fields as **Get Player**.
+
+Errors: `400` (unknown field or a value out of range), `404` (no such player), `409` (the email is taken by another player).
+
+**Delete Player**
+
+`DELETE` `/users/{userId}` — Description: Deletes the player's own account, together with their balance and relationships.
+
+Success Response: `204 No Content`. `404` if the player does not exist.
 
 **Get Currency Balance**
 
@@ -598,13 +631,7 @@ Success Response (200 OK):
 
 `DELETE` `/users/{userId}/friends/{targetId}` — Description: Cancels a pending friend request, or ends an existing friendship. Previously the only friend-related mutation was additive (pending → friends); this closes the gap where a request could never be rejected or reversed.
 
-Success Response (200 OK):
-
-```json
-{
-  "relationship": "string (enum: none)"
-}
-```
+Success Response: `204 No Content`. After it, `GET /users/{userId}/relationship/{targetId}` answers `none`.
 
 **Mark as Enemy**
 
@@ -617,6 +644,30 @@ Success Response (200 OK):
   "relationship": "string (enum: enemy)"
 }
 ```
+
+**Remove an Enemy**
+
+`DELETE` `/users/{userId}/enemies/{targetId}` — Description: Takes the enemy mark off again. Works like **Remove Relationship**: `204 No Content`, and the relationship reads `none` afterwards.
+
+**Set Relationship**
+
+`PUT` `/users/{userId}/relationship/{targetId}` — Description: Sets the relationship to a given status in one call, instead of using the friend or enemy routes. Payload:
+
+```json
+{
+  "status": "string (enum: friend, enemy, pending)"
+}
+```
+
+Success Response (200 OK):
+
+```json
+{
+  "relationship": "string (enum: friend, enemy, pending)"
+}
+```
+
+`400` for any other status, or when `userId` and `targetId` are the same player.
 
 **Events published** (Message Broker topics, see [Topics](#topics)). `userId` is always the player the event is for, the one Notification pushes to:
 
@@ -670,6 +721,58 @@ Success Response (200 OK):
 **gRPC** (`tamagotchigo.user.v1.UserManagement`, through the broker at `message-broker:50051`): `GetUser`, `GetBalance`, `AdjustCurrency`, `GetRelationship`, with the same rules and callers as the REST endpoints above, on each replica's `GRPC_PORT` (`50081`). See [gRPC between services](#grpc-between-services).
 
 #### Battle Service (`user-battle`, Go)
+
+**Create a Battle**
+
+`POST` `/battles` — Description: Creates a battle in one call, with both teams submitted at once (the direct alternative to **Challenge a Player** + **Accept a Challenge**, where the second player confirms). `X-User-Id` has to be `player1Id`. Payload:
+
+```json
+{
+  "player1Id": "string",
+  "player2Id": "string",
+  "primaryTamagotchiId": "string",
+  "secondaryTamagotchiId": "string (optional)",
+  "primaryType": "string",
+  "primaryLevel": "int",
+  "secondaryType": "string",
+  "secondaryLevel": "int",
+  "boosts": "array<string>",
+  "opponent": {
+    "primaryTamagotchiId": "string",
+    "primaryType": "string",
+    "primaryLevel": "int",
+    "boosts": "array<string>"
+  }
+}
+```
+
+Success Response (201 Created, with a `Location` header): the battle, same fields as **Get Battle**. The battle starts `in_progress`.
+
+**List Battles**
+
+`GET` `/battles` — Description: Lists battles, newest first. Query parameters: `userId` (battles of that player), `status` (`in_progress` or `finished`, anything else is `400`), `limit` (default 50, at most 200) and `offset`. Read through the shared cache like **Get Battle**: the `X-Cache` header says `hit`, `miss` or `off`.
+
+Success Response (200 OK): an array of battles, same fields as **Get Battle**.
+
+**Delete a Battle**
+
+`DELETE` `/battles/{battleId}` — Description: Removes a battle. Any signed-in player can call it, the service does not check that the caller took part in the battle. Success Response: `204 No Content`; `404` for an unknown battle.
+
+**Battle Reference**
+
+`GET` `/battles/reference` — Description: The ids the battle engine applies, for building a team and a battle request.
+
+Success Response (200 OK):
+
+```json
+{
+  "types": "array<string>",
+  "typesSource": "string",
+  "boosts": "array<string>",
+  "maxBoostsPerPlayer": "int",
+  "actions": "array<string>"
+}
+```
 
 **Challenge a Player**
 
@@ -4094,9 +4197,11 @@ so a new player's inbox is empty and "Mark my notification as read" is
 skipped; publish an event for that player (Notification's README, Events
 Consumed) to see it run.
 
-**Keys.** Some collections send a key, which has to match the value in your
-`.env`. Pass it with `--env-var`, as above, or set the collection variable in
-Postman:
+**Keys.** Some collections send a key. Their defaults are the placeholders from
+`.env.example` (`change_me`, `change_me_battle`, `change_me_guild`, ...), so
+they work on a stack started from an untouched `.env.example`. If you changed a
+key in your `.env`, pass the new value with `--env-var`, as above, or set the
+collection variable in Postman:
 
 | Collection | Variable | Value from `.env` |
 |---|---|---|

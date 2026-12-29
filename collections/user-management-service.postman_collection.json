@@ -15,7 +15,7 @@
     },
     {
       "key": "battleServiceKey",
-      "value": "change_me"
+      "value": "change_me_battle"
     },
     {
       "key": "packageId",
@@ -67,11 +67,11 @@
     },
     {
       "key": "guildServiceKey",
-      "value": "change_me"
+      "value": "change_me_guild"
     },
     {
       "key": "mapServiceKey",
-      "value": "change_me"
+      "value": "change_me_map"
     },
     {
       "key": "battleId",
@@ -1515,6 +1515,171 @@
     },
     {
       "name": "Relationship is gone",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{gatewayUrl}}/users/{{userId}}/relationship/{{targetUserId}}",
+          "host": [
+            "{{gatewayUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}",
+            "relationship",
+            "{{targetUserId}}"
+          ]
+        },
+        "description": "Confirms the removal cleared the edge."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"responds 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"reads back as none\", function () {",
+              "    pm.expect(pm.response.json().relationship).to.eql(\"none\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mark as an enemy (enemies route)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{gatewayUrl}}/users/{{userId}}/enemies/{{targetUserId}}",
+          "host": [
+            "{{gatewayUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}",
+            "enemies",
+            "{{targetUserId}}"
+          ]
+        },
+        "description": "The dedicated enemies route: one call, no body. Same result as setting the relationship to enemy."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"responds 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"the answer says enemy\", function () {",
+              "    pm.expect(pm.response.json().relationship).to.eql(\"enemy\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Relationship reads as enemy",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{gatewayUrl}}/users/{{userId}}/relationship/{{targetUserId}}",
+          "host": [
+            "{{gatewayUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}",
+            "relationship",
+            "{{targetUserId}}"
+          ]
+        },
+        "description": "Confirms the enemies route wrote the edge."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"responds 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"reads back as enemy\", function () {",
+              "    pm.expect(pm.response.json().relationship).to.eql(\"enemy\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove the enemy",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{gatewayUrl}}/users/{{userId}}/enemies/{{targetUserId}}",
+          "host": [
+            "{{gatewayUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{userId}}",
+            "enemies",
+            "{{targetUserId}}"
+          ]
+        },
+        "description": "Takes the enemy mark off again."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"responds 204\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enemy is gone",
       "request": {
         "method": "GET",
         "header": [

@@ -81,7 +81,7 @@
     },
     {
       "key": "gatewayKey",
-      "value": ""
+      "value": "change_me"
     },
     {
       "key": "packageRegistryUrl",
@@ -93,6 +93,10 @@
     },
     {
       "key": "packageId",
+      "value": ""
+    },
+    {
+      "key": "challengeId",
       "value": ""
     }
   ],
@@ -1795,6 +1799,251 @@
               "});"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "Challenge and accept",
+      "description": "The two-step way to start a battle: one player challenges, the other accepts with their own team. `POST /battles` above starts a battle in one call; this folder covers the challenge route.",
+      "item": [
+        {
+          "name": "Challenge player two",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/battles/challenge",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "battles",
+                "challenge"
+              ]
+            },
+            "description": "Player one challenges player two and submits their own team. Nothing starts until player two accepts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengerId\": \"{{player1Id}}\",\n  \"targetId\": \"{{player2Id}}\",\n  \"primaryTamagotchiId\": \"{{primaryTamagotchiId}}\",\n  \"secondaryTamagotchiId\": \"{{secondaryTamagotchiId}}\",\n  \"boosts\": [\n    \"power_snack\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responds 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"waits for the other player\", function () {",
+                  "    pm.expect(body.status).to.eql(\"pending_acceptance\");",
+                  "});",
+                  "pm.collectionVariables.set(\"challengeId\", body.battleId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept as the challenger (rejected)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/battles/{{challengeId}}/accept",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "battles",
+                "{{challengeId}}",
+                "accept"
+              ]
+            },
+            "description": "Only the challenged player can accept.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"primaryTamagotchiId\": \"{{opponentTamagotchiId}}\",\n  \"boosts\": [\n    \"iron_shell\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responds 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept as the challenged player",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/battles/{{challengeId}}/accept",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "battles",
+                "{{challengeId}}",
+                "accept"
+              ]
+            },
+            "description": "Player two submits their team and the battle starts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"primaryTamagotchiId\": \"{{opponentTamagotchiId}}\",\n  \"boosts\": [\n    \"iron_shell\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responds 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the battle is running\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"in_progress\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accepted challenge is in progress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/battles/{{challengeId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "battles",
+                "{{challengeId}}"
+              ]
+            },
+            "description": "The same battle id now shows a running match."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responds 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"is the challenged battle, in progress\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.battleId).to.eql(pm.collectionVariables.get(\"challengeId\"));",
+                  "    pm.expect(body.status).to.eql(\"in_progress\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the challenged battle",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/battles/{{challengeId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "battles",
+                "{{challengeId}}"
+              ]
+            },
+            "description": "Removes the match record, leaving the database as the run found it."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responds 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
