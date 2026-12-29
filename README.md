@@ -4233,8 +4233,8 @@ file on `main` (see [Bug Hunt: for testers](#bug-hunt-for-testers)).
 | Notification | [`dan1el50/notification-service:v5.1.0`](https://hub.docker.com/r/dan1el50/notification-service) | Redis 7 | `8084` |
 | Map | [`dackohn/map-service:v5.0.1`](https://hub.docker.com/r/dackohn/map-service) | Redis 7 | `8085` |
 | Monster Raid | [`dackohn/monster-raid-service:v5.0.1`](https://hub.docker.com/r/dackohn/monster-raid-service) | PostgreSQL 16 + Redis 7 | `8086` |
-| Guild | [`isstephy1/guild-service:v5.3.1`](https://hub.docker.com/r/isstephy1/guild-service) | PostgreSQL 16 | `8087` |
-| Package Registry | [`isstephy1/package-registry-service:v5.3.1`](https://hub.docker.com/r/isstephy1/package-registry-service) | PostgreSQL 16 | `8088` |
+| Guild | [`isstephy1/guild-service:v5.3.2`](https://hub.docker.com/r/isstephy1/guild-service) | PostgreSQL 16 | `8087` |
+| Package Registry | [`isstephy1/package-registry-service:v5.3.2`](https://hub.docker.com/r/isstephy1/package-registry-service) | PostgreSQL 16 | `8088` |
 | Gateway | [`isstephy1/gateway:v5.0.2`](https://hub.docker.com/r/isstephy1/gateway) | — | `8080` |
 | ETL | [`dackohn/etl-service:v5.4.0`](https://hub.docker.com/r/dackohn/etl-service) | PostgreSQL 16 (the Data Warehouse) | `8091` |
 

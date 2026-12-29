@@ -1434,7 +1434,7 @@ services:
     # Pinned to an exact version, never :latest, so everyone runs the same
     # images and a bug report names the version it was found in. A fix ships
     # as a new version, which replaces this tag once it is validated.
-    image: isstephy1/guild-service:v5.3.1
+    image: isstephy1/guild-service:v5.3.2
     depends_on:
       guild-service-db:
         condition: service_healthy
@@ -1575,7 +1575,7 @@ services:
     # Pinned to an exact version, never :latest, so everyone runs the same
     # images and a bug report names the version it was found in. A fix ships
     # as a new version, which replaces this tag once it is validated.
-    image: isstephy1/package-registry-service:v5.3.1
+    image: isstephy1/package-registry-service:v5.3.2
     depends_on:
       package-registry-service-db:
         condition: service_healthy
