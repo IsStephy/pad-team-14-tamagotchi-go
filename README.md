@@ -2764,6 +2764,11 @@ Workflow rules for Team 14 — Tamagotchi Go (CPR + all submodules follow the sa
 
 ## Getting Started
 
+> **For team members only.** The service repos behind the submodules are
+> private, so the commands below fail with "Repository not found" for anyone
+> else. To run or test the system you don't need them: every service runs from
+> its Docker Hub image, see [Bug Hunt: for testers](#bug-hunt-for-testers).
+
 Clone the CPR together with all submodules:
 
 ```bash
@@ -2786,7 +2791,7 @@ git submodule update --remote --merge
 Each submodule is an independent service repo — enter it and follow its own README for language-specific setup/run instructions:
 
 ```bash
-cd user-battle              # or tamagotchi-notification / map-raid / guild-registry
+cd guild-service            # or any other service folder, e.g. battle-service
 ```
 
 
