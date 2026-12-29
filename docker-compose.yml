@@ -370,19 +370,19 @@ x-redis-sentinel: &redis-sentinel
     - |
       printf '%s\n' \
         'port 26379' \
-        'sentinel monitor map-service-db 172.29.14.21 6379 2' \
+        'sentinel monitor map-service-db ${REDIS_REPLICATION_NET:-172.29.14}.21 6379 2' \
         "sentinel auth-pass map-service-db $$MAP_REDIS_PASSWORD" \
         'sentinel down-after-milliseconds map-service-db 5000' \
         'sentinel failover-timeout map-service-db 30000' \
-        'sentinel monitor monster-raid-service-cache 172.29.14.11 6379 2' \
+        'sentinel monitor monster-raid-service-cache ${REDIS_REPLICATION_NET:-172.29.14}.11 6379 2' \
         "sentinel auth-pass monster-raid-service-cache $$MONSTER_RAID_REDIS_PASSWORD" \
         'sentinel down-after-milliseconds monster-raid-service-cache 5000' \
         'sentinel failover-timeout monster-raid-service-cache 30000' \
-        'sentinel monitor notification-service-db 172.29.14.31 6379 2' \
+        'sentinel monitor notification-service-db ${REDIS_REPLICATION_NET:-172.29.14}.31 6379 2' \
         "sentinel auth-pass notification-service-db $$NOTIFICATION_REDIS_PASSWORD" \
         'sentinel down-after-milliseconds notification-service-db 5000' \
         'sentinel failover-timeout notification-service-db 30000' \
-        'sentinel monitor battle-service-cache 172.29.14.41 6379 2' \
+        'sentinel monitor battle-service-cache ${REDIS_REPLICATION_NET:-172.29.14}.41 6379 2' \
         "sentinel auth-pass battle-service-cache $$BATTLE_REDIS_PASSWORD" \
         'sentinel down-after-milliseconds battle-service-cache 5000' \
         'sentinel failover-timeout battle-service-cache 30000' \
@@ -407,13 +407,17 @@ x-redis-sentinel: &redis-sentinel
 networks:
   default: {}
   redis-replication:
+    # A /24 whose first three octets are REDIS_REPLICATION_NET (default
+    # 172.29.14). Every fixed address on this network and every Sentinel
+    # "monitor" line is built from the same variable, so changing it moves the
+    # whole network when another Docker network already holds 172.29.x.
     ipam:
       config:
-        - subnet: 172.29.14.0/24
+        - subnet: ${REDIS_REPLICATION_NET:-172.29.14}.0/24
           # Containers without a fixed address (the services on this network)
           # get one from .64-.127 only, so they can never take a store's or a
           # Sentinel's fixed address (.11-.59, .201-.203) before it starts.
-          ip_range: 172.29.14.64/26
+          ip_range: ${REDIS_REPLICATION_NET:-172.29.14}.64/26
 
 configs:
   monster-raid-db-init:
@@ -673,18 +677,18 @@ services:
       - battle-service-cache-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.41}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.41"}
 
   battle-service-cache-1:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${BATTLE_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.41 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.41 6379"]
     volumes:
       - battle-service-cache-1-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.42}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.42"}
     depends_on:
       battle-service-cache:
         condition: service_healthy
@@ -693,12 +697,12 @@ services:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${BATTLE_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.41 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.41 6379"]
     volumes:
       - battle-service-cache-2-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.43}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.43"}
     depends_on:
       battle-service-cache:
         condition: service_healthy
@@ -959,18 +963,18 @@ services:
       - notification-service-db-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.31}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.31"}
 
   notification-service-db-1:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${NOTIFICATION_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.31 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.31 6379"]
     volumes:
       - notification-service-db-1-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.32}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.32"}
     depends_on:
       notification-service-db:
         condition: service_healthy
@@ -979,12 +983,12 @@ services:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${NOTIFICATION_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.31 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.31 6379"]
     volumes:
       - notification-service-db-2-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.33}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.33"}
     depends_on:
       notification-service-db:
         condition: service_healthy
@@ -1045,18 +1049,18 @@ services:
       - map-service-db-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.21}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.21"}
 
   map-service-db-1:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${MAP_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.21 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.21 6379"]
     volumes:
       - map-service-db-1-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.22}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.22"}
     depends_on:
       map-service-db:
         condition: service_healthy
@@ -1065,12 +1069,12 @@ services:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${MAP_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.21 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.21 6379"]
     volumes:
       - map-service-db-2-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.23}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.23"}
     depends_on:
       map-service-db:
         condition: service_healthy
@@ -1221,18 +1225,18 @@ services:
       - monster-raid-service-cache-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.11}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.11"}
 
   monster-raid-service-cache-1:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${MONSTER_RAID_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.11 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.11 6379"]
     volumes:
       - monster-raid-service-cache-1-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.12}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.12"}
     depends_on:
       monster-raid-service-cache:
         condition: service_healthy
@@ -1241,12 +1245,12 @@ services:
     <<: *redis-node
     environment:
       REDIS_PASSWORD: ${MONSTER_RAID_REDIS_PASSWORD:?set it in .env — copy .env.example}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof 172.29.14.11 6379"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --masterauth \"$$REDIS_PASSWORD\" --replicaof ${REDIS_REPLICATION_NET:-172.29.14}.11 6379"]
     volumes:
       - monster-raid-service-cache-2-data:/data
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.13}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.13"}
     depends_on:
       monster-raid-service-cache:
         condition: service_healthy
@@ -1256,19 +1260,19 @@ services:
     <<: *redis-sentinel
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.201}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.201"}
 
   redis-sentinel-2:
     <<: *redis-sentinel
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.202}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.202"}
 
   redis-sentinel-3:
     <<: *redis-sentinel
     networks:
       default: {}
-      redis-replication: {ipv4_address: 172.29.14.203}
+      redis-replication: {ipv4_address: "${REDIS_REPLICATION_NET:-172.29.14}.203"}
 
   monster-raid-service:
     image: dackohn/monster-raid-service:v5.0.1
