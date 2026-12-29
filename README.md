@@ -172,7 +172,7 @@ The team works in **2 languages**, split by repo/member pair:
 |---|---|---|---|---|
 | `user-management-service` | User Management | **Go** (e.g. Gin/Echo) | REST CRUD (auth, profile, currency checks) | Publishes friend/relationship/currency-change events for other services to consume |
 | `battle-service` | Battle | **Go** (e.g. Gin/Echo) | REST to create/query a match; WebSocket pushes live turn/state updates during a match | Publishes battle-end events (reward/XP/currency change, Tamagotchi transfer) for Notification/Tamagotchi/User Management to consume |
-| `tamagotchi-service` | Tamagotchi | **Go** (e.g. Gin/Echo) | REST CRUD (create/level/read stats) | Consumes `battle.ended` from the Message Broker (the winner's XP and the captured Tamagotchi); publishes none |
+| `tamagotchi-service` | Tamagotchi | **Go** (e.g. Gin/Echo) | REST CRUD (create/level/read stats) | Runs its steps of the battle-settlement and raid-rewards sagas; consumes `battle.ended` only with the saga off; publishes none |
 | `notification-service` | Notification | **Go** (e.g. Gin/Echo) | REST for device registration only | Purely event-driven: consumes events from every other service and delivers via Firebase push; no service should call it synchronously for delivery |
 | `map-service` | Map | **TypeScript** (Node.js 22, Express) | REST for nearby-user queries; WebSocket/streaming for continuous geolocation updates | Emits proximity events (async, fire-and-forget) rather than blocking callers |
 | `monster-raid-service` | Monster Raid | **TypeScript** (Node.js 22, Express) | REST for raid queries/attacks (current HP/status) | Publishes raid-complete/raid-failed events for rewards |
@@ -2832,7 +2832,8 @@ each replica deregisters first, then lets its requests in progress finish.
 - **Calls from Battle and Monster Raid** come through the Message Broker, with the
   broker's `X-Broker-Key` and their own `X-Service-Key` (the broker key alone opens
   nothing but `POST /events` and `POST /saga-steps`).
-- **`battle.ended`:** with `BROKER_KEY` set, every replica registers for the topic,
+- **`battle.ended`:** with `BROKER_KEY` set and `TAMAGOTCHI_APPLY_BATTLE_ENDED=true`
+  (`false` in the stack, see Saga steps below), every replica registers for the topic,
   and the broker hands each event to one replica at `POST /events`. It awards
   `primaryXp` and `secondaryXp` to the winner's Tamagotchis and moves
   `transferredTamagotchiId` to the winner, with Battle's own idempotency keys (see
@@ -2869,7 +2870,9 @@ docker compose exec tamagotchi-service wget -qO- localhost:8083/health
 # The replicas Service Discovery knows (DISCOVERY_KEY is in .env):
 curl -s localhost:8089/services/tamagotchi-service -H "X-Discovery-Key: <DISCOVERY_KEY>"
 
-# battle.ended lists tamagotchi-service as a subscriber (BROKER_KEY is in .env):
+# The topics and their subscribers (BROKER_KEY is in .env). battle.ended lists
+# tamagotchi-service only with TAMAGOTCHI_APPLY_BATTLE_ENDED=true; with the stack's
+# default (the saga) only notification-service is listed:
 curl -s http://localhost:8090/topics -H "X-Broker-Key: <BROKER_KEY>"
 
 # The cache: the second read is a hit, and where each key lives.
@@ -2882,8 +2885,10 @@ grpcurl -plaintext -import-path proto -proto tamagotchigo/tamagotchi/v1/tamagotc
   localhost:50051 tamagotchigo.tamagotchi.v1.TamagotchiService/GetTypeAdvantages
 docker compose logs message-broker | grep "grpc call"     # delivered / replied
 
-# Publish a battle.ended through the broker, as Battle would: 60 XP to the winner's
-# primary Tamagotchi. Publishing it again adds nothing (same battleId, same key).
+# Publish a battle.ended through the broker, as Battle would: with
+# TAMAGOTCHI_APPLY_BATTLE_ENDED=true, 60 XP to the winner's primary Tamagotchi, and
+# publishing it again adds nothing (same battleId, same key). With the saga on it
+# changes nothing.
 curl -X POST http://localhost:8090/topics/battle.ended/messages \
   -H "X-Broker-Key: <BROKER_KEY>" -H "Content-Type: application/json" \
   -d '{"source":"battle-service","payload":{"battleId":"b1","winnerId":"<user id>","loserId":"<user id>","primaryXp":60,"winnerPrimaryTamagotchiId":"<tamagotchi id>"}}'
@@ -3192,13 +3197,17 @@ with `X-Broker-Key` plus the caller's service key. Its events go to the topics
 `user.friend_request_received`, `user.friend_request_accepted` and
 `user.currency_changed`; each replica registers `battle.ended` and
 `raid.completed` with Service Discovery and pays them at `POST /events`,
-each `messageId` once ([events](#user-management-service-user-battle-go)).
+each `messageId` once ([events](#user-management-service-user-battle-go)), but
+only with the sagas off (`SETTLEMENT_BY_SAGA=false`,
+`RAID_REWARDS_BY_SAGA=false`). The stack runs both sagas, so there it
+subscribes to neither.
 gRPC on `50081` (`GetUser`, `GetBalance`, `AdjustCurrency`,
 `GetRelationship`), registered as `metadata.grpcPort`. Check that it consumes:
 
 ```bash
 curl -s http://localhost:8090/topics -H "X-Broker-Key: <BROKER_KEY>"
-# battle.ended and raid.completed list user-management-service as a subscriber
+# with the sagas off, battle.ended and raid.completed list user-management-service;
+# with the stack's default (both sagas on) they list only notification-service
 ```
 
 **Limits:** `504` after `REQUEST_TIMEOUT_MS` (8 s, also Postgres's
@@ -3616,9 +3625,9 @@ subscribes by listing the topics in its Service Discovery registration
 |---|---|---|---|
 | `map.proximity_detected` | Map | Notification | Proximity Detected, in [Map Service](#map-service-map-raid-typescript) |
 | `raid.started` | Monster Raid | Notification | `{raidId, guildId, userIds}`, in [Monster Raid Service](#monster-raid-service-map-raid-typescript) (`POST /raids`) |
-| `raid.completed` | Monster Raid | Notification, User Management | Raid Completed, in [Monster Raid Service](#monster-raid-service-map-raid-typescript) |
+| `raid.completed` | Monster Raid | Notification; User Management only with `RAID_REWARDS_BY_SAGA=false` | Raid Completed, in [Monster Raid Service](#monster-raid-service-map-raid-typescript) |
 | `raid.failed` | Monster Raid | Notification | Raid Failed, in [Monster Raid Service](#monster-raid-service-map-raid-typescript) |
-| `battle.ended` | Battle | Notification, Tamagotchi, User Management | [Battle Service](#battle-service-user-battle-go) |
+| `battle.ended` | Battle | Notification; Tamagotchi and User Management only with `SETTLEMENT_BY_SAGA=false` and `TAMAGOTCHI_APPLY_BATTLE_ENDED=true` | [Battle Service](#battle-service-user-battle-go) |
 | `battle.request_received` | Battle | Notification | [Battle Service](#battle-service-user-battle-go) |
 | `battle.tamagotchi_captured` | Battle | Notification | [Battle Service](#battle-service-user-battle-go) |
 | `user.friend_request_received` | User Management | Notification | [User Management Service](#user-management-service-user-battle-go) |
@@ -4175,19 +4184,24 @@ admins are seeded by user id, and User Management issues new ids on every run.
 The **user-management-service** and **battle-service** collections go through
 the gateway like a client app: their players register and log in through User
 Management, and each acts with their own token. Battle's run ends by checking
-that User Management paid the winner from the `battle.ended` event Battle
-published on the Message Broker. User Management's two currency
+that the winner was paid, by the settlement saga or, with it off, by User
+Management from the `battle.ended` event. User Management's two currency
 adjustments are service-only, so they go through the Message Broker with its
 key and Battle's (`brokerKey`, `battleServiceKey`). Its "Through the Message
 Broker" folder shows each service key opening only its own endpoints (Guild
 reads a user, Map may not adjust currency, the broker key alone is refused),
 and a `battle.ended` event published twice on the broker paying the winner
-once.
+once. That last check needs `SETTLEMENT_BY_SAGA=false`; with the stack's
+default (the saga) User Management doesn't subscribe, and the run checks that
+the event paid nothing instead.
 
 The **tamagotchi-service** and **notification-service** collections go through
 the gateway the same way, with new players on every run. Battle (`xp`,
 `transfer-owner`) and Monster Raid (`GET /tamagotchis/{id}`) are played with
-their service keys. Stat updates are checked against Package Registry, so the
+their service keys. The Tamagotchi collection's `battle.ended` folder works
+the same way: the XP arrives with `TAMAGOTCHI_APPLY_BATTLE_ENDED=true`, and
+with the stack's default it checks that the event changes nothing; the saga
+steps after it count from either level. Stat updates are checked against Package Registry, so the
 Tamagotchi collection first registers a package directly at Package Registry
 as the seeded admin (`packageAdminId`, `admin-1` by default), the one step that
 skips the gateway. Both show what the services refuse (no token, acting as
