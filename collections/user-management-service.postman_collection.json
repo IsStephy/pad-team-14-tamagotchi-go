@@ -84,6 +84,10 @@
     {
       "key": "cacheState",
       "value": ""
+    },
+    {
+      "key": "paysBattleEnded",
+      "value": ""
     }
   ],
   "item": [
@@ -859,7 +863,7 @@
     },
     {
       "name": "Through the Message Broker",
-      "description": "Other services reach User Management through the broker: X-Broker-Key plus the caller's own X-Service-Key, and each key opens only the endpoints that list its service (CPR README, Access per endpoint). Events from battle.ended are paid at POST /events, each messageId once.",
+      "description": "Other services reach User Management through the broker: X-Broker-Key plus the caller's own X-Service-Key, and each key opens only the endpoints that list its service (CPR README, Access per endpoint). Events from battle.ended are paid at POST /events, each messageId once, but only with SETTLEMENT_BY_SAGA=false. With the saga on (the stack's default) User Management doesn't subscribe, and the last request checks that the event paid nothing.",
       "item": [
         {
           "name": "Guild reads a user through the broker",
@@ -1048,7 +1052,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('202 Accepted', function () { pm.response.to.have.status(202); });",
-                  "pm.test('User Management subscribes to battle.ended', function () { pm.expect(pm.response.json().subscribers).to.include('user-management-service'); });"
+                  "// User Management subscribes only with SETTLEMENT_BY_SAGA=false; with the saga on (the stack's default) it doesn't.",
+                  "var pays = pm.response.json().subscribers.indexOf('user-management-service') !== -1;",
+                  "pm.collectionVariables.set('paysBattleEnded', String(pays));",
+                  "pm.test('Notification subscribes to battle.ended', function () { pm.expect(pm.response.json().subscribers).to.include('notification-service'); });"
                 ]
               }
             }
@@ -1103,7 +1110,7 @@
           ]
         },
         {
-          "name": "The winner was paid once",
+          "name": "The winner was paid once (not at all with the saga on)",
           "request": {
             "method": "GET",
             "header": [
@@ -1142,7 +1149,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('250 + 25, although the event was published twice', function () { pm.expect(pm.response.json().globalCurrency).to.eql(275); });"
+                  "var pays = pm.collectionVariables.get('paysBattleEnded') === 'true';",
+                  "pm.test(pays ? '250 + 25, although the event was published twice' : 'still 250: with the saga on, battle.ended pays nothing', function () { pm.expect(pm.response.json().globalCurrency).to.eql(pays ? 275 : 250); });"
                 ]
               }
             }
