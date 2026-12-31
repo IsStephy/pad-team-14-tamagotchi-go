@@ -59,8 +59,14 @@ x-monster-raid-db: &monster-raid-db
       target: /docker-entrypoint-initdb.d/10-app-user.sql
   healthcheck:
     test: ["CMD-SHELL", "PGPASSWORD=\"$$POSTGRESQL_PASSWORD\" pg_isready -h 127.0.0.1 -U \"$$POSTGRESQL_USERNAME\" -d \"$$POSTGRESQL_DATABASE\""]
+    # A replica waits for its primary and clones it; on a cold start of the
+    # whole stack that took over 3 minutes here, and the first attempt can
+    # fail and restart. Failures during start_period do not count, so the
+    # node is not called unhealthy (which aborts `docker compose up`)
+    # while it is still starting (#308).
     interval: 5s
     timeout: 5s
+    start_period: 300s
     retries: 30
   restart: unless-stopped
   # Two fixes before the image's own entrypoint (the same as Guild's and
